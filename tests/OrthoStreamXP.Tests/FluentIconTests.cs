@@ -63,8 +63,10 @@ public sealed class FluentIconTests(HeadlessSession fixture)
             (Icons.Puzzle, "puzzle_piece"),
             (Icons.Heart, "heart"),
             (Icons.HardDrive, "hard_drive"),
+            (Icons.ChevronDown, "chevron_down"),
+            (Icons.ChevronUp, "chevron_up"),
         ];
-        Assert.Equal(35, icons.Select(icon => icon.Glyph).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(37, icons.Select(icon => icon.Glyph).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(icons.Select(icon => icon.Glyph).Order(StringComparer.Ordinal),
             typeof(Icons).GetFields().Select(field => (string)field.GetRawConstantValue()!).Order(StringComparer.Ordinal));
         foreach (var (glyph, stem) in icons)
@@ -92,7 +94,7 @@ public sealed class FluentIconTests(HeadlessSession fixture)
         var paper = Assert.IsAssignableFrom<IBrush>(background);
         string[] glyphs = [.. typeof(Icons).GetFields().Select(field => (string)field.GetRawConstantValue()!)];
 
-        const int size = 52, columns = 14, rows = 10;
+        const int size = 52, columns = 14, rows = 11;
         var dpi = new Vector(96 * scale, 96 * scale);
         using var sheet = new RenderTargetBitmap(new PixelSize(columns * size * scale, rows * size * scale), dpi);
         using (DrawingContext layout = sheet.CreateDrawingContext())

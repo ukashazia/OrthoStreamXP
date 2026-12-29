@@ -104,7 +104,9 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Packages = new PackagesViewModel(Mount, Preferences, MeshHttp, MeshInstalls, PackagesFolder, lifetime: Lifetime);
         // The Build tab sets the packages folder through the Settings page, so that page shows it and checks it as its own box does.
         BuildScenery = new BuildSceneryViewModel(Mount, () => SettingsDocument.Load(SettingsPath).Get("xplane"), PackagesFolder,
-            folder => Settings.PackagesFolder = folder, new SceneryBuildPreferencesStore(Path.Join(ProfileRoot, "scenery-build.json")), FolderPicker);
+            folder => Settings.PackagesFolder = folder, new SceneryBuildPreferencesStore(Path.Join(ProfileRoot, "scenery-build.json")), FolderPicker,
+            objects: new WorldObjectsTools(new SceneryObjectsPreferencesStore(Path.Join(ProfileRoot, "scenery-objects.json")),
+                Path.Join(ProfileRoot, "scenery-objects"), new SceneryObjectsWorker(SceneryObjectsWorker.DefaultPath)));
         PackagesPage = new PackagesPageViewModel(Packages, BuildScenery);
         Scenery = new SceneryViewModel(Mount, () => SettingsDocument.Load(SettingsPath).Get("xplane"));
         Airports = new AirportsViewModel(Mount, () => SettingsDocument.Load(SettingsPath).Get("xplane"));
@@ -155,12 +157,13 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>The client mesh downloads share, the setup's and the Packages page's.</summary>
     public HttpClient MeshHttp { get; } = PackagesViewModel.CreateHttpClient();
     /// <summary>One region install or delete at a time, from the Packages page or the setup.</summary>
-    public bool HasActiveMutation => MeshInstalls.Busy || Addons.HasActiveMutation || Cache.Items.Any(item => item.Deleting) || Airports.IsChanging;
+    public bool HasActiveMutation => MeshInstalls.Busy || Addons.HasActiveMutation || Cache.Items.Any(item => item.Deleting) ||
+        Airports.IsChanging || BuildScenery.Objects is { IsDeletingDownloads: true };
 
     public InstallSlot MeshInstalls { get; } = new(RelayCommand.Refresh);
-    /// <summary>Photo-terrain packages made from X-Plane's own Global Scenery, for the tiles picked on a map: the Packages page's Build tab.</summary>
+    /// <summary>Photo tiles from X-Plane's Global Scenery and world objects from OpenStreetMap.</summary>
     public BuildSceneryViewModel BuildScenery { get; }
-    /// <summary>The Packages page: its Download and Build tabs.</summary>
+    /// <summary>The Packages page: its Build and Download tabs.</summary>
     public PackagesPageViewModel PackagesPage { get; }
     /// <summary>X-Plane's scenery_packs.ini, to switch packages on or off.</summary>
     public SceneryViewModel Scenery { get; }

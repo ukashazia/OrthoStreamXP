@@ -47,11 +47,13 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             Flush(window);
             Assert.Same(model, page.DataContext);
             Assert.Equal(dark ? ThemeVariant.Dark : ThemeVariant.Light, page.ActualThemeVariant);
-            Assert.True(model.IsPackagesFolder);
-            Assert.False(FindButton(page, "Stream from here").IsVisible);
+            Assert.True(model.Photos.IsPackagesFolder);
+            Assert.False(FindButton(page, "Stream from here").IsEffectivelyVisible);
             Assert.True(Text(page, "2 tiles picked").IsEffectivelyVisible);
+            page.FindControl<ToggleButton>("OptionsButton")!.IsChecked = true;
+            Flush(window);
             Assert.Equal(tree.Root, ToolTip.GetTip(Text(page, tree.Root)));
-            Assert.True(Text(page, model.TargetFolderHelp).IsEffectivelyVisible);
+            Assert.True(Text(page, model.Photos.TargetFolderHelp).IsEffectivelyVisible);
             Assert.Contains(page.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.EndsWith("not for redistribution.", StringComparison.Ordinal) == true);
 
             var map = page.FindControl<TileMapView>("MapView")!;
@@ -93,7 +95,7 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             Assert.False(model.ShowCities);
             Assert.False(map.ShowCities);
             var attribution = FindButton(page, "© OpenStreetMap contributors");
-            Assert.False(attribution.IsVisible);
+            Assert.False(attribution.IsEffectivelyVisible);
             map.StopStreetMap();
             CheckBox(page, "OpenStreetMap").IsChecked = true;
             Assert.True(model.ShowStreetMap);
@@ -102,7 +104,7 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             Activate(attribution);
             Assert.Equal("https://www.openstreetmap.org/copyright", Assert.Single(opened));
 
-            Assert.Same(model.ClearPicks, FindButton(page, "Clear").Command);
+            Assert.Same(model.ClearPicks, FindButton(page, "Unpick All").Command);
             model.ClearPicks.Execute(null);
             Flush(window);
             Assert.Empty(model.Map.Selected);
@@ -356,7 +358,11 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             Flush(window);
             Click(window, editor);
             Assert.True(popup.IsOpen);
-            Assert.True(FindButton(page, "Choose…").Focus());
+            page.FindControl<ToggleButton>("OptionsButton")!.IsChecked = true;
+            Flush(window);
+            Button choose = Assert.Single(page.GetVisualDescendants().OfType<Button>(),
+                button => Equals(button.Content, "Choose…") && button.IsEffectivelyVisible);
+            Assert.True(choose.Focus());
             Flush(window);
             Assert.False(popup.IsOpen);
         }
@@ -496,15 +502,17 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             var tile = new TileCoordinate(50, 14);
             var build = FindButton(page, "Build the picked tiles");
             var stop = FindButton(page, "Stop");
-            var choose = FindButton(page, "Choose…");
+            var choose = page.FindControl<Button>("ChooseTargetWarning")!;
             var streamHere = FindButton(page, "Stream from here");
+            page.FindControl<ToggleButton>("OptionsButton")!.IsChecked = true;
+            Flush(window);
             var open = FindButton(page, "Open");
             var progress = Assert.Single(page.GetVisualDescendants().OfType<ProgressBar>());
             Flush(window);
-            Assert.True(Text(page, model.SceneryText).IsEffectivelyVisible);
-            Assert.Same(model.OpenTarget, open.Command);
+            Assert.False(page.FindControl<TextBlock>("SceneryStatus")!.IsVisible);
+            Assert.Same(model.Photos.OpenTarget, open.Command);
             Assert.Equal(target, ToolTip.GetTip(Text(page, target)));
-            Assert.True(Text(page, model.TargetNote).IsEffectivelyVisible);
+            Assert.True(Text(page, model.Photos.TargetNote).IsEffectivelyVisible);
             Assert.True(streamHere.IsEffectivelyEnabled);
             Assert.False(build.IsEffectivelyEnabled);
             Assert.False(stop.IsVisible);
@@ -515,7 +523,7 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             Flush(window);
             Assert.True(mount.IsRunning);
             Assert.True(Text(page, model.RunningNote).IsEffectivelyVisible);
-            Assert.EndsWith("(stop streaming first).", model.TargetNote, StringComparison.Ordinal);
+            Assert.EndsWith("(stop streaming first).", model.Photos.TargetNote, StringComparison.Ordinal);
             Assert.False(streamHere.IsEffectivelyEnabled);
             Assert.True(build.IsEffectivelyEnabled);
 
@@ -540,7 +548,7 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             Flush(window);
             Assert.Contains("1 failed", model.Status, StringComparison.Ordinal);
             Assert.True(Text(page, model.Status).IsEffectivelyVisible);
-            Assert.Contains(model.BuildLog, line => line.Contains("+50+014 failed", StringComparison.Ordinal));
+            Assert.Contains(model.BuildLog, line => line.Contains("+50+014 tile for streaming failed", StringComparison.Ordinal));
             Assert.False(progress.IsVisible);
             Assert.False(stop.IsVisible);
             Assert.True(choose.IsEffectivelyEnabled);
@@ -561,8 +569,8 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             streamHere.Command!.Execute(null);
             Flush(window);
             Assert.Equal(newTarget, packages);
-            Assert.True(model.IsPackagesFolder);
-            Assert.False(streamHere.IsVisible);
+            Assert.True(model.Photos.IsPackagesFolder);
+            Assert.False(streamHere.IsEffectivelyVisible);
         }
         finally
         {

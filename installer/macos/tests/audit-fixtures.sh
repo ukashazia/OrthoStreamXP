@@ -25,6 +25,14 @@ reject() {
 }
 
 reset
+chmod a-x "$payload/sceneryobjects-build"
+reject 'The scenery objects worker is not executable'
+
+reset
+rm "$payload/sceneryobjects-build"
+reject 'Missing native payload sceneryobjects-build'
+
+reset
 ln -s ../../.. "$payload/escaped"
 reject 'Escaping symlink'
 

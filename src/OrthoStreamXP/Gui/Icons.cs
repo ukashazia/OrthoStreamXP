@@ -38,4 +38,6 @@ internal static class Icons
     public const string Puzzle = "\uE9EA";
     public const string Heart = "\uF47A";
     public const string HardDrive = "\U000F0306";
+    public const string ChevronDown = "\uF2A4";
+    public const string ChevronUp = "\uF2B7";
 }

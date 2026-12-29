@@ -31,6 +31,8 @@
     <InternalsVisibleTo Include="OrthoStreamXP.Benchmarks" />
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
     <PackageReference Include="SharpCompress" Version="0.50.10" />
+    <PackageReference Include="Clipper2" Version="2.0.0" />
+    <Reference Include="SceneryObjects" HintPath="../../lib/SceneryObjects/SceneryObjects.dll" />
     <Reference Include="OrthoGlobalXP.Core">
       <HintPath>../../lib/OrthoGlobalXP.Core/OrthoGlobalXP.Core.dll</HintPath>
       <Private>true</Private>

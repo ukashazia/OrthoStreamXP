@@ -86,7 +86,7 @@ jobs:
           if (-not (Test-Path $api)) { throw 'WinFsp managed API was not installed' }
           Get-Item $api | ForEach-Object { $_.VersionInfo.FileVersion } | Tee-Object -FilePath "$env:EVIDENCE/winfsp-version.txt"
 
-      - name: Build, test and pack Windows
+      - name: Build, test and smoke-test the Windows installer payload
         if: inputs.rid == 'win-x64'
         shell: pwsh
         run: |
@@ -129,7 +129,7 @@ jobs:
           bash build-installer-macos.sh "${args[@]}" 2>&1 | tee "$EVIDENCE/pack.log"
           bash installer/macos/tests/launch-standalone.sh "artifacts/releases/$RID/OrthoStreamXP.app" | tee "$EVIDENCE/launch.log"
 
-      - name: Pack Developer ID macOS artifacts
+      - name: Pack and verify the Developer ID macOS application and worker
         if: inputs.rid != 'win-x64' && inputs.signed
         shell: bash
         env:

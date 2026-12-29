@@ -113,8 +113,8 @@ public sealed class MainWindowTests(HeadlessSession fixture)
             model.RunSetup();
             var builder = model.Setup!.Builder;
             var buildDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            typeof(BuildSceneryViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, true);
-            typeof(BuildSceneryViewModel).GetField("_buildTask", BindingFlags.Instance | BindingFlags.NonPublic)!
+            typeof(TileBuildViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, true);
+            typeof(TileBuildViewModel).GetField("_buildTask", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(builder, buildDone.Task);
             SetMountState(model, MountState.Running);
             try
@@ -142,7 +142,7 @@ public sealed class MainWindowTests(HeadlessSession fixture)
                 await Flush(window);
                 Assert.Empty(window.OwnedWindows);
                 Assert.False(window.Committed);
-                typeof(BuildSceneryViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, false);
+                typeof(TileBuildViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, false);
                 buildDone.SetResult();
                 await Flush(window);
                 var mount = Assert.IsType<MessageDialog>(Assert.Single(window.OwnedWindows));
@@ -156,7 +156,7 @@ public sealed class MainWindowTests(HeadlessSession fixture)
             }
             finally
             {
-                typeof(BuildSceneryViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, false);
+                typeof(TileBuildViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, false);
                 buildDone.TrySetResult();
                 SetMountState(model, MountState.Stopped);
                 model.CloseSetup();

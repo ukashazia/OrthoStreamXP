@@ -110,6 +110,9 @@ dotnet publish "$project" -c Release -r "$rid" --self-contained true \
 
 runtime_version=$(jq -er '.runtimeOptions.includedFrameworks[] | select(.name == "Microsoft.NETCore.App").version' \
   "$payload/orthostreamxp.runtimeconfig.json")
+worker_runtime_version=$(jq -er '.runtimeOptions.includedFrameworks[] | select(.name == "Microsoft.NETCore.App").version' \
+  "$payload/sceneryobjects-build.runtimeconfig.json")
+[[ $worker_runtime_version == "$runtime_version" ]] || fail 'Desktop and worker resolved different runtime versions'
 runtime_id="Microsoft.NETCore.App.Runtime.$rid"
 assets=src/OrthoStreamXP/obj/project.assets.json
 jq -e --arg id "$runtime_id" --arg expected "[$runtime_version, $runtime_version]" '
@@ -132,7 +135,7 @@ build_version="$((1 + build_number / 10000)).$((build_number / 100 % 100)).$((bu
 /usr/bin/plutil -replace CFBundleVersion -string "$build_version" "$app/Contents/Info.plist"
 /usr/bin/plutil -lint "$app/Contents/Info.plist"
 installer/macos/build-icon.sh src/OrthoStreamXP/orthostreamxp.png "$resources/OrthoStreamXP.icns"
-chmod 0755 "$payload/orthostreamxp"
+chmod 0755 "$payload/orthostreamxp" "$payload/sceneryobjects-build"
 python3 installer/macos/bundle-metadata.py relocate "$app"
 python3 installer/macos/bundle-metadata.py check "$app" "$short_version" "$build_version" staging
 installer/macos/verify-bundle.sh "$app" "$rid" staging
@@ -140,8 +143,10 @@ if [[ ${ORTHOSTREAMXP_TEST_PACKAGING:-} == 1 ]]; then
   installer/macos/tests/audit-fixtures.sh "$app" "$rid" staging
 fi
 
+/usr/bin/codesign --force --sign "$identity" "${nested_sign[@]}" \
+  --entitlements installer/macos/entitlements.plist "$payload/sceneryobjects-build"
 while IFS= read -r -d '' binary; do
-  [[ $binary != "$payload/orthostreamxp" ]] || continue
+  [[ $binary != "$payload/orthostreamxp" && $binary != "$payload/sceneryobjects-build" ]] || continue
   if /usr/bin/file -b "$binary" | grep -q Mach-O; then
     /usr/bin/codesign --remove-signature "$binary" 2>/dev/null || true
     /usr/bin/codesign --force --sign "$identity" "${nested_sign[@]}" "$binary"
@@ -182,16 +187,23 @@ verify_app() {
   python3 installer/macos/bundle-metadata.py check "$1" "$short_version" "$build_version" packed
   installer/macos/verify-bundle.sh "$1" "$rid" packed
   python3 installer/verify_feed.py "$out" "$rid" "$version" "$1"
+  local worker="$1/Contents/MacOS/sceneryobjects-build" worker_output worker_status=0
+  worker_output=$(env -i PATH=/usr/bin:/bin "$worker" invalid-argument </dev/null 2>&1) || worker_status=$?
+  [[ $worker_status == 2 && $worker_output == *'invalid-argument is not a tile'* ]] ||
+    fail "Worker smoke test exited $worker_status: $worker_output"
+  printf 'Verified packaged worker starts without an installed .NET runtime (exit %s)\n' "$worker_status"
   if [[ $mode == developer-id ]]; then
     /usr/sbin/spctl --assess --type execute -vv "$1"
     xcrun stapler validate "$1"
     /usr/bin/codesign -d --entitlements :- "$1/Contents/MacOS/orthostreamxp" > "$work/host-entitlements.plist"
-    python3 - "$work/host-entitlements.plist" <<'PYCODE'
+    /usr/bin/codesign -d --entitlements :- "$worker" > "$work/worker-entitlements.plist"
+    python3 - "$work/host-entitlements.plist" "$work/worker-entitlements.plist" <<'PYCODE'
 import plistlib
 import sys
-with open(sys.argv[1], "rb") as stream:
-    if plistlib.load(stream) != {"com.apple.security.cs.allow-jit": True}:
-        sys.exit("Unexpected apphost entitlements")
+for path in sys.argv[1:]:
+    with open(path, "rb") as stream:
+        if plistlib.load(stream) != {"com.apple.security.cs.allow-jit": True}:
+            sys.exit(f"Unexpected apphost entitlements: {path}")
 PYCODE
     /usr/bin/codesign -d --entitlements :- "$1/Contents/MacOS/UpdateMac"
   fi

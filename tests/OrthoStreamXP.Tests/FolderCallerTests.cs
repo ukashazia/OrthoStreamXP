@@ -35,8 +35,8 @@ public sealed class FolderCallerTests(HeadlessSession fixture)
                 "setup-xplane" => (setup!.BrowseXPlane, () => setup.XPlaneOptions.Single(option => option.IsSelected).Path),
                 "setup-packages" => (setup!.BrowsePackages, () => setup.PackageOptions.Single(option => option.IsSelected).Path),
                 "setup-cache" => (setup!.BrowseCache, () => setup.CacheFolder),
-                "build-target" => (main.BuildScenery.BrowseTarget, () => main.BuildScenery.TargetFolder),
-                "setup-build-target" => (setup!.Builder.BrowseTarget, () => setup.Builder.TargetFolder),
+                "build-target" => (main.BuildScenery.Photos.BrowseTarget, () => main.BuildScenery.Photos.TargetFolder),
+                "setup-build-target" => (setup!.Builder.Photos.BrowseTarget, () => setup.Builder.Photos.TargetFolder),
                 _ => throw new ArgumentOutOfRangeException(nameof(caller)),
             };
             try

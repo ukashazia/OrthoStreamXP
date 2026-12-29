@@ -115,7 +115,7 @@ jobs:
         with:
           name: ${{ github.event_name == 'push' && 'release' || 'dry-run' }}-osx-x64-${{ github.run_attempt }}
           path: artifacts/candidate/osx-x64
-      - name: Verify all public feeds, packages and filenames
+      - name: Verify release feeds, package payloads and filenames
         run: |
           python3 installer/release_assets.py assemble artifacts/candidate artifacts/validated "$VERSION" "$BUILD_NUMBER"
           python3 installer/tests/release-fixtures.py artifacts/candidate "$VERSION" "$BUILD_NUMBER"

@@ -12,10 +12,11 @@ EXPORTS = {
     "libispc_texcomp.dylib": {"_CompressBlocksBC1"},
     "liborthostreamxp_fuse.dylib": {"_osxp_fuse_detect", "_osxp_fuse_mount", "_osxp_fuse_unmount"},
 }
-RUNTIME = {"orthostreamxp", "libcoreclr.dylib", "libhostfxr.dylib", "libhostpolicy.dylib",
+RUNTIME = {"orthostreamxp", "sceneryobjects-build", "libcoreclr.dylib", "libhostfxr.dylib", "libhostpolicy.dylib",
            "libAvaloniaNative.dylib", "libSkiaSharp.dylib", "libHarfBuzzSharp.dylib", *EXPORTS}
 DATA = {"orthostreamxp.dll", "OrthoGlobalXP.Core.dll", "orthostreamxp.deps.json",
-        "orthostreamxp.runtimeconfig.json", "orthostreamxp.example.ini", "ispc_texcomp.LICENSE.txt"}
+        "orthostreamxp.runtimeconfig.json", "orthostreamxp.example.ini", "ispc_texcomp.LICENSE.txt",
+        "sceneryobjects-build.dll", "sceneryobjects-build.deps.json", "sceneryobjects-build.runtimeconfig.json"}
 
 
 def apple(tool, *args):
@@ -80,6 +81,8 @@ def verify(root, rid, stage):
     for name in required:
         if payload / name not in natives:
             raise ValueError(f"Missing native payload {name}")
+    if not os.access(payload / "sceneryobjects-build", os.X_OK):
+        raise ValueError("The scenery objects worker is not executable")
     for name in DATA | ({"sq.version"} if stage == "packed" else set()):
         if not (payload / name).is_file():
             raise ValueError(f"Missing payload {name}")

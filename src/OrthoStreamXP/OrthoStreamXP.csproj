@@ -10,7 +10,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssemblyName>orthostreamxp</AssemblyName>
     <RootNamespace>OrthoStreamXP</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>3.0.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DebugType>embedded</DebugType>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -71,15 +71,28 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!--
-      OrthoGlobalXP's engine (the Build Scenery page): photo-terrain packages made from X-Plane's own Global Scenery.
-      Compiled and checked in by lib\OrthoGlobalXP.Core\build.ps1; bundled into the single-file exe.
-    -->
-    <Reference Include="OrthoGlobalXP.Core">
-      <HintPath>..\..\lib\OrthoGlobalXP.Core\OrthoGlobalXP.Core.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
+    <Reference Include="OrthoGlobalXP.Core" HintPath="../../lib/OrthoGlobalXP.Core/OrthoGlobalXP.Core.dll" />
+    <Reference Include="SceneryObjects" HintPath="../../lib/SceneryObjects/SceneryObjects.dll" />
+    <ProjectReference Include="../SceneryObjects.Worker/SceneryObjects.Worker.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
+
+  <PropertyGroup>
+    <SceneryObjectsWorkerSelfContained Condition="'$(MacTarget)' == 'true' And '$(SelfContained)' == 'true'">true</SceneryObjectsWorkerSelfContained>
+    <SceneryObjectsWorkerSelfContained Condition="'$(SceneryObjectsWorkerSelfContained)' == ''">false</SceneryObjectsWorkerSelfContained>
+  </PropertyGroup>
+  <!-- Publish the worker separately so its GC settings apply in its own process. -->
+  <Target Name="PlaceSceneryObjectsWorker" AfterTargets="Build"
+          Condition="'$(DesignTimeBuild)' != 'true' And '$(_IsPublishing)' != 'true'">
+    <MSBuild Projects="../SceneryObjects.Worker/SceneryObjects.Worker.csproj" Targets="Publish"
+             RemoveProperties="PublishSingleFile;IncludeNativeLibrariesForSelfExtract;PublishReadyToRun"
+             Properties="Configuration=$(Configuration);SelfContained=$(SceneryObjectsWorkerSelfContained);PublishDir=$(TargetDir)" />
+  </Target>
+  <Target Name="PublishSceneryObjectsWorker" AfterTargets="Publish">
+    <MSBuild Projects="../SceneryObjects.Worker/SceneryObjects.Worker.csproj" Targets="Publish"
+             RemoveProperties="PublishSingleFile;IncludeNativeLibrariesForSelfExtract;PublishReadyToRun"
+             Properties="Configuration=$(Configuration);SelfContained=$(SceneryObjectsWorkerSelfContained);PublishDir=$([System.IO.Path]::GetFullPath('$(PublishDir)', '$(MSBuildProjectDirectory)'))" />
+  </Target>
 
   <ItemGroup>
     <!-- Ship the example beside the executable and preserve the live settings. -->
