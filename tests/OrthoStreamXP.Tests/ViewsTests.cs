@@ -230,9 +230,14 @@ public sealed class ViewsTests(HeadlessSession fixture)
             Assert.False(optionsPanel.IsEffectivelyVisible);
             Assert.Equal(Brushes.Transparent, options.Background);
             Assert.Equal(Icons.ChevronDown, chevron.Text);
+            Assert.Equal(10, chevron.FontSize);
             options.IsChecked = true;
             objects.IsChecked = true;
             await MainWindowTests.Flush(owner);
+            var warning = page.FindControl<TextBlock>("WorldObjectsWarning")!;
+            Assert.True(warning.IsEffectivelyVisible);
+            Assert.Equal("World objects are tested with tiles for streaming built here by OrthoStreamXP. With other packages they may not fit as well.", warning.Text);
+            MainWindowTests.AssertBrush(warning, warning.Foreground, "WorldObjectsWarningBrush");
             Assert.True(model.Photos.CorrectsWater);
             Assert.True(optionsPanel.IsEffectivelyVisible);
             Assert.Equal(Brushes.Transparent, options.Background);

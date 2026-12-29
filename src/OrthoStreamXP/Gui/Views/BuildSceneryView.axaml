@@ -35,22 +35,27 @@
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border x:Name="PART_Back"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Background="{TemplateBinding Background}"
-                            Padding="{TemplateBinding Padding}">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <ContentPresenter Content="{TemplateBinding Content}"
-                                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                                              VerticalAlignment="Center" />
-                            <TextBlock x:Name="PART_Chevron"
-                                       Classes="Icon"
-                                       Text="{x:Static gui:Icons.ChevronDown}"
-                                       FontSize="12"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0" />
-                        </StackPanel>
-                    </Border>
+                    <Grid>
+                        <Border x:Name="PART_Back"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ContentPresenter Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  VerticalAlignment="Center" />
+                                <TextBlock x:Name="PART_Chevron"
+                                           Classes="Icon"
+                                           Text="{x:Static gui:Icons.ChevronDown}"
+                                           FontSize="10"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Name="FocusVisual" CornerRadius="{TemplateBinding CornerRadius}"
+                                BorderThickness="2" BorderBrush="{DynamicResource FocusStrokeColorOuterBrush}"
+                                IsHitTestVisible="False" IsVisible="False" />
+                    </Grid>
                 </ControlTemplate>
             </Setter>
         </Style>
@@ -59,6 +64,12 @@
         </Style>
         <Style Selector="ToggleButton.OptionsToggle:pressed">
             <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.OptionsToggle:focus-visible /template/ Border#FocusVisual">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="ToggleButton.OptionsToggle /template/ TextBlock#PART_Chevron">
+            <Setter Property="FontSize" Value="10" />
         </Style>
         <Style Selector="ToggleButton.OptionsToggle:checked /template/ TextBlock#PART_Chevron">
             <Setter Property="Text" Value="{x:Static gui:Icons.ChevronUp}" />
@@ -202,12 +213,10 @@
                            Foreground="{DynamicResource SystemFillColorCautionBrush}"
                            IsVisible="{Binding ChoiceNote, Converter={StaticResource Visible}}" />
 
-                <TextBlock Text="World objects fit best with tiles for streaming built here by OrthoStreamXP."
-                           Margin="0,4,8,6" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                <TextBlock Name="WorldObjectsWarning"
+                           Text="World objects are tested with tiles for streaming built here by OrthoStreamXP. With other packages they may not fit as well."
+                           Margin="0,4,8,6" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WorldObjectsWarningBrush}"
                            IsVisible="{Binding BuildObjects, Converter={StaticResource Visible}}" />
-
-                <TextBlock Text="Building both uses OpenStreetMap shorelines for coasts, lakes and rivers."
-                           Classes="Caption" Margin="0,4,8,6" IsVisible="{Binding Photos.CorrectsWater}" />
 
                 <!-- A folder that needs attention shows with the options closed too, with what puts it right -->
                 <Border IsVisible="{Binding BuildPhotos, Converter={StaticResource Visible}}">
@@ -246,7 +255,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Grid>
-                <TextBox x:Name="RegionBox" Watermark="Germany, Bavaria, Western Europe…" Padding="34,6,10,6"
+                <TextBox x:Name="RegionBox" Watermark="Region or country: Germany, Bavaria…" Padding="34,6,10,6"
                          AutomationProperties.Name="Search for a region or country" />
                 <TextBlock Classes="Icon" Text="{x:Static gui:Icons.Search}" FontSize="14" HorizontalAlignment="Left" Margin="12,0,0,0" IsHitTestVisible="False"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -284,9 +293,9 @@
             </Popup>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
                 <Button Content="Pick" Command="{Binding PickRegion}" Classes="accent" MinWidth="90"
-                        ToolTip.Tip="Pick its tiles that have X-Plane scenery (or press Enter in the search)" />
+                        ToolTip.Tip="Pick every tile it touches that X-Plane has scenery for (or press Enter in the search)" />
                 <Button Content="Unpick" Command="{Binding DropRegion}" MinWidth="90" Margin="8,0,0,0" ToolTip.Tip="Unpick its tiles" />
-                <Button Content="Unpick All" Command="{Binding ClearPicks}" Margin="8,0,0,0" ToolTip.Tip="Drop every picked tile" />
+                <Button Content="Unpick All" Command="{Binding ClearPicks}" MinWidth="90" Margin="8,0,0,0" ToolTip.Tip="Unpick every picked tile" />
             </StackPanel>
         </Grid>
 
@@ -356,7 +365,7 @@
                     </Border>
                     <Border Classes="MapPanel" Margin="0" Padding="8,0" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal">
-                            <CheckBox Content="OpenStreetMap" IsChecked="{Binding ShowStreetMap}" FontSize="12" MinWidth="0" Margin="0,0,16,0"
+                            <CheckBox Content="Street map" IsChecked="{Binding ShowStreetMap}" FontSize="12" MinWidth="0" Margin="0,0,16,0"
                                       ToolTip.Tip="OpenStreetMap under the tiles (downloaded as you look, kept for two weeks)" />
                             <CheckBox Content="City names" IsChecked="{Binding ShowCities}" FontSize="12" MinWidth="0" Margin="0,0,4,0"
                                       ToolTip.Tip="Name the cities on the map, more as you zoom in" />
@@ -370,7 +379,7 @@
             </Grid>
         </Grid>
         <TextBlock Classes="Caption" Margin="2,6,0,0"
-                   Text="Click to pick or drop a tile · Shift+drag picks several · Ctrl+drag or Command+drag drops them · Scroll or pinch to zoom" />
+                   Text="Click a tile to pick or drop it · Shift+drag picks several · Ctrl+drag or Command+drag drops them · Scroll or pinch to zoom" />
 
         <!-- Built world objects whose map is old: check, pick them, then build as usual -->
         <Border IsVisible="{Binding BuildObjects, Converter={StaticResource Visible}}">
@@ -427,8 +436,15 @@
                         <Setter Property="Padding" Value="12,1" />
                         <Setter Property="Margin" Value="0" />
                         <Setter Property="MinHeight" Value="0" />
+                        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+                        <Setter Property="FontSize" Value="12" />
                     </Style>
                 </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
             </ListBox>
         </Border>
         <TextBlock Classes="Caption" Margin="2,8,0,0" TextWrapping="Wrap"

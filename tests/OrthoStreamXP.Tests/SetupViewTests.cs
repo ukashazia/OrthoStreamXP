@@ -130,6 +130,7 @@ public sealed class SetupViewTests(HeadlessSession fixture)
             Assert.Equal(2, model.Step);
             Assert.True(Text(page, "Where are your scenery packages?").IsEffectivelyVisible);
             string packageExample = OperatingSystem.IsMacOS() ? "/Users/alex/OrthoPackages" : @"D:\OrthoPackages";
+            Assert.Contains("not a package itself", Text(page, SetupViewModel.PackageFolderExample).Text, StringComparison.Ordinal);
             Assert.Contains(packageExample, Text(page, SetupViewModel.PackageFolderExample).Text, StringComparison.Ordinal);
             Assert.True(RadioFor(page, packages).IsChecked);
             Assert.True(RadioFor(page, xplane).IsChecked);

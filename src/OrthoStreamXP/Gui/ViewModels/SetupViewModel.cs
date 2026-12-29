@@ -217,12 +217,20 @@ internal sealed class SetupViewModel : ObservableObject
         }
     }
 
+    public static string WelcomeText => OperatingSystem.IsWindows()
+        ? "OrthoStreamXP puts aerial photos into your X-Plane 12 photo scenery while you fly. This short setup checks your PC and asks where things are."
+        : "OrthoStreamXP puts aerial photos into your X-Plane 12 photo scenery while you fly. This short setup checks your computer and asks where things are.";
+
+    public static string BuildIntro => OperatingSystem.IsWindows()
+        ? "Build your own from X-Plane's Global Scenery: pick the areas on a map and OrthoStreamXP makes their packages here on your PC. The folder they are built in becomes your scenery packages folder."
+        : "Build your own from X-Plane's Global Scenery: pick the areas on a map and OrthoStreamXP makes their packages here on your computer. The folder they are built in becomes your scenery packages folder.";
+
     public static string PackageFolderExample
     {
         get
         {
             string example = OperatingSystem.IsMacOS() ? "/Users/alex/OrthoPackages" : @"D:\OrthoPackages";
-            return $"Choose the folder that holds your packages, such as {example}, with the packages Europe and Asia in it. Have none yet? Build your own below.";
+            return $"Choose the folder that holds your packages, not a package itself: for example {example}, with the packages Europe and Asia in it. Have none yet? Build your own below.";
         }
     }
 

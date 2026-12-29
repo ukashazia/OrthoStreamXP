@@ -14,7 +14,11 @@ internal enum AppTheme
 
 internal sealed record ThemeChoice(string Label, string Glyph, AppTheme Theme)
 {
-    public static ThemeChoice System { get; } = new("System theme", Icons.System, AppTheme.System);
+    public static string ToolTip => OperatingSystem.IsWindows()
+        ? "Switch the window's colours: same as Windows, light or dark."
+        : "Switch the window's colours: same as macOS, light or dark.";
+
+    public static ThemeChoice System { get; } = new(OperatingSystem.IsWindows() ? "Windows theme" : "System theme", Icons.System, AppTheme.System);
     public static ThemeChoice Light { get; } = new("Light theme", Icons.Brightness, AppTheme.Light);
     public static ThemeChoice Dark { get; } = new("Dark theme", Icons.QuietHours, AppTheme.Dark);
 

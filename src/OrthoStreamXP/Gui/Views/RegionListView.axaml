@@ -88,9 +88,8 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <WrapPanel Margin="2,8,0,0">
-            <TextBlock Classes="Caption" Text="The meshes are downloaded from a public collection on GitHub." />
-            <Button Classes="LinkButton" Command="{Binding OpenProject}" Content="Source" FontSize="12" Margin="6,0,0,0" />
-        </WrapPanel>
+        <TextBlock Classes="Caption" Margin="2,8,0,0">
+            <Run Text="The meshes are downloaded from a public collection on GitHub. " /><InlineUIContainer BaselineAlignment="Center"><Button Classes="LinkButton" Command="{Binding OpenProject}" Content="Source" FontSize="12" /></InlineUIContainer>
+        </TextBlock>
     </StackPanel>
 </UserControl>

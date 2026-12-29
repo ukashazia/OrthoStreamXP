@@ -163,8 +163,8 @@ public sealed class CacheViewTests(HeadlessSession fixture)
             Assert.True(Text(page, item.Details).IsEffectivelyVisible);
             Assert.True(Text(page, item.Size).IsEffectivelyVisible);
             var open = ButtonFor(page, item.Open);
-            Assert.Equal("Open folder", ToolTip.GetTip(open));
-            Assert.Equal("Open folder", AutomationProperties.GetName(open));
+            Assert.Equal(CacheViewModel.OpenFolderLabel, ToolTip.GetTip(open));
+            Assert.Equal(CacheViewModel.OpenFolderLabel, AutomationProperties.GetName(open));
             Assert.True(ButtonFor(page, model.Map.SelectOld).IsEffectivelyEnabled);
             ClickCommand(window, page, model.Map.SelectOld);
             Assert.Equal(1, model.Map.SelectedCount);

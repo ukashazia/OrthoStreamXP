@@ -147,11 +147,9 @@
                           IsVisible="{Binding ShowLiveries}"
                           ItemTemplate="{StaticResource AddonCardTemplate}" />
 
-            <WrapPanel Margin="2,12,0,0">
-                <TextBlock Classes="Caption" Margin="0,0,6,0"
-                           Text="The list comes from FlySimDev's add-ons collection on GitHub, each add-on from its own releases." />
-                <Button Content="Source" Classes="LinkButton" Command="{Binding OpenCatalog}" />
-            </WrapPanel>
+            <TextBlock Classes="Caption" Margin="2,12,0,0">
+                <Run Text="The list comes from FlySimDev's add-ons collection on GitHub, each add-on from its own releases. " /><InlineUIContainer BaselineAlignment="Center"><Button Content="Source" Classes="LinkButton" Command="{Binding OpenCatalog}" FontSize="12" /></InlineUIContainer>
+            </TextBlock>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

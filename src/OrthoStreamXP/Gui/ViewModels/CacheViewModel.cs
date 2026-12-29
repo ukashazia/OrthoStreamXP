@@ -93,6 +93,8 @@ internal sealed class CacheItem : ObservableObject
 /// <summary>The Cache page: what each setup takes on disk, and deleting what is no longer wanted.</summary>
 internal sealed class CacheViewModel : ObservableObject, IPage
 {
+    public static string OpenFolderLabel => OperatingSystem.IsWindows() ? "Open in Explorer" : "Open folder";
+
     private readonly MainViewModel _main;
     private IReadOnlyList<CacheItem> _items = [];
     private bool _scanning;

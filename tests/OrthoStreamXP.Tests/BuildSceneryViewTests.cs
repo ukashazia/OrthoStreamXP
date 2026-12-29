@@ -97,14 +97,20 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
             var attribution = FindButton(page, "© OpenStreetMap contributors");
             Assert.False(attribution.IsEffectivelyVisible);
             map.StopStreetMap();
-            CheckBox(page, "OpenStreetMap").IsChecked = true;
+            CheckBox(page, "Street map").IsChecked = true;
             Assert.True(model.ShowStreetMap);
             Assert.True(map.ShowStreetMap);
             Assert.True(attribution.IsEffectivelyVisible);
             Activate(attribution);
             Assert.Equal("https://www.openstreetmap.org/copyright", Assert.Single(opened));
 
-            Assert.Same(model.ClearPicks, FindButton(page, "Unpick All").Command);
+            Assert.Equal("Region or country: Germany, Bavaria…", page.FindControl<TextBox>("RegionBox")!.Watermark);
+            Assert.Equal("Pick every tile it touches that X-Plane has scenery for (or press Enter in the search)",
+                ToolTip.GetTip(FindButton(page, "Pick")));
+            var unpickAll = FindButton(page, "Unpick All");
+            Assert.Equal(90, unpickAll.MinWidth);
+            Assert.Equal("Unpick every picked tile", ToolTip.GetTip(unpickAll));
+            Assert.Same(model.ClearPicks, unpickAll.Command);
             model.ClearPicks.Execute(null);
             Flush(window);
             Assert.Empty(model.Map.Selected);
@@ -609,6 +615,14 @@ public sealed class BuildSceneryViewTests(HeadlessSession fixture)
         Assert.Equal(new Thickness(12, 1), row.Padding);
         Assert.Equal(0d, row.MinHeight);
         Assert.Equal(default, row.Margin);
+        Assert.True(log.TryFindResource("MonoFont", log.ActualThemeVariant, out object? monoResource));
+        var mono = Assert.IsType<FontFamily>(monoResource);
+        Assert.Equal(12, row.FontSize);
+        Assert.Equal(mono, row.FontFamily);
+        var rendered = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>());
+        Assert.Equal(expected, rendered.Text);
+        Assert.Equal(12, rendered.FontSize);
+        Assert.Equal(mono, rendered.FontFamily);
         var viewport = scroller.GetVisualDescendants().OfType<ScrollContentPresenter>().Single();
         Point top = row.TranslatePoint(default, viewport)!.Value;
         Assert.True(top.Y >= -1 && top.Y + row.Bounds.Height <= viewport.Bounds.Height + 1,

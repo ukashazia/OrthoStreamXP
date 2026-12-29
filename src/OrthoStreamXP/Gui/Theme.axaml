@@ -2,10 +2,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:gui="using:OrthoStreamXP.Gui">
     <Styles.Resources>
-        <FontFamily x:Key="IconFont">avares://orthostreamxp/Gui/Assets/Icons#FluentSystemIcons-Regular</FontFamily>
-        <FontFamily x:Key="MonoFont">Cascadia Mono, SF Mono, Menlo, Consolas, monospace</FontFamily>
-        <gui:VisibleWhen x:Key="Visible" />
-        <gui:EqualsParameter x:Key="Is" />
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="WorldObjectsWarningBrush" Color="#E8690B" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="WorldObjectsWarningBrush" Color="#F58833" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <FontFamily x:Key="IconFont">avares://orthostreamxp/Gui/Assets/Icons#FluentSystemIcons-Regular</FontFamily>
+            <FontFamily x:Key="MonoFont">Cascadia Mono, SF Mono, Menlo, Consolas, monospace</FontFamily>
+            <gui:VisibleWhen x:Key="Visible" />
+            <gui:EqualsParameter x:Key="Is" />
+        </ResourceDictionary>
     </Styles.Resources>
 
     <Style Selector="TextBlock.PageTitle">
@@ -67,13 +77,17 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <ControlTemplate TargetType="Button">
-                <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" TextWrapping="Wrap" Name="Text" />
+                <Border Name="FocusVisual" CornerRadius="2" BorderThickness="1" BorderBrush="Transparent">
+                    <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" TextWrapping="Wrap" Name="Text" />
+                </Border>
             </ControlTemplate>
-
         </Setter>
     </Style>
     <Style Selector="Button.LinkButton:pointerover /template/ TextBlock#Text">
         <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="Button.LinkButton:focus-visible /template/ Border#FocusVisual">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
     </Style>
     <Style Selector="Button.LinkButton:disabled /template/ TextBlock#Text">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
@@ -85,15 +99,21 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <ControlTemplate TargetType="ListBoxItem">
-                <Border CornerRadius="4" Background="Transparent" Padding="12,9" Name="Back">
-                    <Grid>
-                        <Rectangle Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Margin="-12,0,0,0" HorizontalAlignment="Left" Fill="{DynamicResource AccentFillColorDefaultBrush}" Name="Pill" IsVisible="False" />
-                        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
-                    </Grid>
-                </Border>
+                <Grid>
+                    <Border CornerRadius="4" Background="Transparent" Padding="12,9" Name="Back">
+                        <Grid>
+                            <Rectangle Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Margin="-12,0,0,0" HorizontalAlignment="Left" Fill="{DynamicResource AccentFillColorDefaultBrush}" Name="Pill" IsVisible="False" />
+                            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Grid>
+                    </Border>
+                    <Border Name="FocusVisual" CornerRadius="4" BorderThickness="2" BorderBrush="{DynamicResource FocusStrokeColorOuterBrush}"
+                            IsHitTestVisible="False" IsVisible="False" />
+                </Grid>
             </ControlTemplate>
-
         </Setter>
+    </Style>
+    <Style Selector="ListBoxItem.NavItem:focus-visible /template/ Border#FocusVisual, ListBox.Sidebar ListBoxItem:focus-visible /template/ Border#FocusVisual">
+        <Setter Property="IsVisible" Value="True" />
     </Style>
     <Style Selector="ListBoxItem.NavItem:pointerover /template/ Border#Back, ListBox.Sidebar ListBoxItem:pointerover /template/ Border#Back">
         <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
@@ -125,11 +145,14 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <ControlTemplate TargetType="Button">
-                <Border CornerRadius="4" Background="Transparent" Padding="12,9" Name="Back">
-                    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
-                </Border>
+                <Grid>
+                    <Border CornerRadius="4" Background="Transparent" Padding="12,9" Name="Back">
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Border>
+                    <Border Name="FocusVisual" CornerRadius="4" BorderThickness="2" BorderBrush="{DynamicResource FocusStrokeColorOuterBrush}"
+                            IsHitTestVisible="False" IsVisible="False" />
+                </Grid>
             </ControlTemplate>
-
         </Setter>
     </Style>
     <Style Selector="Button.SidebarLink:pointerover /template/ Border#Back">
@@ -138,15 +161,62 @@
     <Style Selector="Button.SidebarLink:pressed /template/ Border#Back">
         <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
     </Style>
+    <Style Selector="Button.SidebarLink:focus-visible /template/ Border#FocusVisual">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
 
     <Style Selector="TabItem">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="Normal" />
-        <Setter Property="MinHeight" Value="36" />
-        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="9,6" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="TabItem">
+                <Grid>
+                    <Border Name="PART_LayoutRoot"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                          RecognizesAccessKey="True" />
+                    </Border>
+                    <Border Name="FocusVisual" CornerRadius="{TemplateBinding CornerRadius}"
+                            BorderThickness="2" BorderBrush="{DynamicResource FocusStrokeColorOuterBrush}"
+                            IsHitTestVisible="False" IsVisible="False" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
     </Style>
     <Style Selector="TabItem:selected">
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+    </Style>
+    <Style Selector="TabItem:selected:pointerover /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    </Style>
+    <Style Selector="TabItem:focus-visible /template/ Border#FocusVisual">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="TabItem:disabled">
+        <Setter Property="Opacity" Value="0.4" />
     </Style>
 
     <Style Selector="RadioButton.ChoiceCard">
@@ -157,22 +227,28 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <ControlTemplate TargetType="RadioButton">
-                <Border CornerRadius="8" BorderThickness="1" Padding="16,12" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Name="Card">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Width="20" Height="20" Margin="0,2,14,0" VerticalAlignment="Top">
-                            <Ellipse Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" StrokeThickness="1" Name="Ring" />
-                            <Ellipse Width="10" Height="10" Fill="{DynamicResource TextOnAccentFillColorPrimaryBrush}" Name="Dot" IsVisible="False" />
+                <Grid>
+                    <Border CornerRadius="8" BorderThickness="1" Padding="16,12" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Name="Card">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Width="20" Height="20" Margin="0,2,14,0" VerticalAlignment="Top">
+                                <Ellipse Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" StrokeThickness="1" Name="Ring" />
+                                <Ellipse Width="10" Height="10" Fill="{DynamicResource TextOnAccentFillColorPrimaryBrush}" Name="Dot" IsVisible="False" />
+                            </Grid>
+                            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
                         </Grid>
-                        <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
-                    </Grid>
-                </Border>
+                    </Border>
+                    <Border Name="FocusVisual" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource FocusStrokeColorOuterBrush}"
+                            IsHitTestVisible="False" IsVisible="False" />
+                </Grid>
             </ControlTemplate>
-
         </Setter>
+    </Style>
+    <Style Selector="RadioButton.ChoiceCard:focus-visible /template/ Border#FocusVisual">
+        <Setter Property="IsVisible" Value="True" />
     </Style>
     <Style Selector="RadioButton.ChoiceCard:pointerover /template/ Border#Card">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />

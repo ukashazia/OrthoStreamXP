@@ -30,7 +30,7 @@ public sealed class AboutViewTests(HeadlessSession fixture)
         {
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            Assert.True(Text(page, "This computer").IsEffectivelyVisible);
+            Assert.True(Text(page, AboutViewModel.ComputerHeading).IsEffectivelyVisible);
             Assert.True(Text(page, $"Version {model.Version}").IsEffectivelyVisible);
             Assert.True(Text(page, file).IsEffectivelyVisible);
             Assert.True(page.TryFindResource("TextFillColorSecondaryBrush", window.ActualThemeVariant, out object? value));

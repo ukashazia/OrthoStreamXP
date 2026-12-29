@@ -12,6 +12,7 @@ internal sealed record MessageDialogModel(string Title, string Message, Severity
         Severity.Error => Icons.ErrorBadge,
         Severity.Warning => Icons.Warning,
         Severity.Success => Icons.Completed,
+        Severity.Question => Icons.Question,
         _ => Icons.Info,
     };
 }

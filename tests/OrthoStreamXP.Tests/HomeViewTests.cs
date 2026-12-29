@@ -35,7 +35,7 @@ public sealed class HomeViewTests(HeadlessSession fixture)
         Assert.True(FontManager.Current.TryGetGlyphTypeface(new Typeface(font), out IGlyphTypeface? face));
         Assert.Equal("FluentSystemIcons-Regular", face!.FamilyName);
         string[] glyphs = [.. stats.Select(stat => new ReportStatRow(stat).Glyph)];
-        Assert.Equal([Icons.Airplane, Icons.Photo, Icons.Download, Icons.World], glyphs);
+        Assert.Equal([Icons.Airplane, Icons.Photo, Icons.Download, Icons.Wrench], glyphs);
         foreach (string glyph in glyphs)
             Assert.NotEqual(0, face.GetGlyph((uint)Assert.Single(glyph.EnumerateRunes().ToArray()).Value));
     });
@@ -137,6 +137,7 @@ public sealed class HomeViewTests(HeadlessSession fixture)
             Assert.False(mount.IsChecked);
             var entry = Assert.Single(mount.GetVisualAncestors().OfType<Grid>(), g => g.Classes.Contains("PackageEntry"));
             Assert.Equal(0.6, entry.Opacity);
+            Assert.Contains(entry.GetVisualDescendants().OfType<TextBlock>(), text => text.Classes.Contains("Icon") && text.Text == Icons.World);
 
             SetProperty(model.Home, nameof(model.Home.Packages), new[] { new PackageRow(row.Name, row.Where, true, null) });
             await MainWindowTests.Flush(window);
@@ -199,7 +200,7 @@ public sealed class HomeViewTests(HeadlessSession fixture)
             using (var chartFrame = ControlRendering.Render(chart))
                 Assert.True(chartFrame.Pixels.Distinct().Count() > 3);
 
-            string[] expected = [Icons.Airplane, Icons.Photo, Icons.Download, Icons.World];
+            string[] expected = [Icons.Airplane, Icons.Photo, Icons.Download, Icons.Wrench];
             var figures = page.FindControl<ItemsControl>("ReportFigures")!;
             var grids = figures.GetVisualDescendants().OfType<Grid>().Where(grid => grid.Classes.Contains("ReportFigure")).ToArray();
             Assert.Equal(4, grids.Length);
@@ -234,6 +235,16 @@ public sealed class HomeViewTests(HeadlessSession fixture)
             MainWindowTests.SetMountState(model, MountState.Stopped);
             Assert.Null(route.Report);
             Assert.False(reportPanel.IsEffectivelyVisible);
+
+            window.Width = 820;
+            window.Height = 560;
+            SetProperty(model.Home, nameof(model.Home.Report), report);
+            await MainWindowTests.Flush(window);
+            var statusTitle = page.FindControl<TextBlock>("StatusTitleText")!;
+            Assert.True(statusTitle.Bounds.Width >= 200, $"Expected status title width >= 200 at 820x560, got {statusTitle.Bounds.Width:0.#}");
+            Assert.True(statusTitle.Bounds.Height <= 60, $"Expected status title <= 2 lines at 820x560, got height {statusTitle.Bounds.Height:0.#}");
+            Assert.True(chart.Bounds.Width > route.Bounds.Width * 1.6,
+                $"Expected flight chart ({chart.Bounds.Width:0.#}) to keep 2* share over route ({route.Bounds.Width:0.#}) at 820x560.");
 
             void VerifyRating(string severity, string fill, string expectedGlyph)
             {

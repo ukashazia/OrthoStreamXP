@@ -165,12 +165,15 @@
         </ItemsControl>
 
         <ScrollViewer Name="SetupScroller" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,24,0,0">
-            <Grid Margin="36,0,36,24" MaxWidth="760" HorizontalAlignment="Left">
+            <Grid Margin="36,0,36,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="760" />
+                </Grid.ColumnDefinitions>
                 <!-- 1. Welcome -->
                 <StackPanel IsVisible="{Binding Step, Converter={StaticResource Is}, ConverterParameter=0}">
                     <TextBlock Text="Welcome" Classes="Heading" />
                     <TextBlock Classes="Secondary"
-                               Text="OrthoStreamXP puts aerial photos into your X-Plane 12 photo scenery while you fly. This short setup checks your computer and asks where things are." />
+                               Text="{x:Static gui:SetupViewModel.WelcomeText}" />
                     <TextBlock Text="You need" Classes="SectionTitle" />
                     <Border Classes="Card RowCard">
                         <StackPanel>
@@ -221,7 +224,7 @@
                     <!-- No packages yet: build them from X-Plane's own Global Scenery instead -->
                     <TextBlock Text="No scenery packages yet?" Classes="SectionTitle" Margin="0,28,0,4" />
                     <TextBlock Classes="Secondary" Margin="0,0,0,10"
-                               Text="Build your own from X-Plane's Global Scenery: pick the areas on a map and OrthoStreamXP makes their packages on this computer. The folder they are built in becomes your scenery packages folder." />
+                               Text="{x:Static gui:SetupViewModel.BuildIntro}" />
                     <Button Content="Build your own packages…" Command="{Binding ShowBuilder}" HorizontalAlignment="Left"
                             IsVisible="{Binding !BuilderShown}" />
                     <Border IsVisible="{Binding BuilderShown}">

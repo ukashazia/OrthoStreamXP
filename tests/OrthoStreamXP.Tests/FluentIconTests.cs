@@ -42,7 +42,7 @@ public sealed class FluentIconTests(HeadlessSession fixture)
             (Icons.Delete, "delete"),
             (Icons.Play, "play"),
             (Icons.Pause, "pause"),
-            (Icons.GripperBarHorizontal, "drag"),
+            (Icons.GripperBarHorizontal, "re_order"),
             (Icons.System, "desktop"),
             (Icons.Globe, "globe"),
             (Icons.Warning, "warning"),
@@ -56,17 +56,20 @@ public sealed class FluentIconTests(HeadlessSession fixture)
             (Icons.Photo, "image"),
             (Icons.Completed, "checkmark_circle"),
             (Icons.Info, "info"),
-            (Icons.FitPage, "full_screen_maximize"),
+            (Icons.Question, "question_circle"),
+            (Icons.FitPage, "page_fit"),
+            (Icons.Wrench, "wrench"),
             (Icons.Diagnostic, "pulse"),
             (Icons.ReportDocument, "document_text"),
             (Icons.ErrorBadge, "dismiss_circle"),
+            (Icons.Dismiss, "dismiss"),
             (Icons.Puzzle, "puzzle_piece"),
             (Icons.Heart, "heart"),
             (Icons.HardDrive, "hard_drive"),
             (Icons.ChevronDown, "chevron_down"),
             (Icons.ChevronUp, "chevron_up"),
         ];
-        Assert.Equal(37, icons.Select(icon => icon.Glyph).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(40, icons.Select(icon => icon.Glyph).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(icons.Select(icon => icon.Glyph).Order(StringComparer.Ordinal),
             typeof(Icons).GetFields().Select(field => (string)field.GetRawConstantValue()!).Order(StringComparer.Ordinal));
         foreach (var (glyph, stem) in icons)
@@ -94,7 +97,7 @@ public sealed class FluentIconTests(HeadlessSession fixture)
         var paper = Assert.IsAssignableFrom<IBrush>(background);
         string[] glyphs = [.. typeof(Icons).GetFields().Select(field => (string)field.GetRawConstantValue()!)];
 
-        const int size = 52, columns = 14, rows = 11;
+        const int size = 52, columns = 14, rows = 12;
         var dpi = new Vector(96 * scale, 96 * scale);
         using var sheet = new RenderTargetBitmap(new PixelSize(columns * size * scale, rows * size * scale), dpi);
         using (DrawingContext layout = sheet.CreateDrawingContext())

@@ -19,6 +19,7 @@ internal sealed partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        Tabs.SizeChanged += (_, e) => Tabs.Classes.Set("compact", e.NewSize.Width is > 0 and < 565);
         _ = new StickyHeader(Scroller, PreviewPin, pinned =>
         {
             PreviewPin.Classes.Set("pinned", pinned);

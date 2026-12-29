@@ -8,6 +8,8 @@
             <Setter Property="Padding" Value="12,1" />
             <Setter Property="Margin" Value="0" />
             <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+            <Setter Property="FontSize" Value="12" />
         </Style>
         <Style Selector="TextBlock.LogLevel">
             <Setter Property="Text" Value="{x:Static gui:Icons.CheckMark}" />
@@ -53,11 +55,14 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="gui:LogLine">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding Time}" Width="64" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Name="LineTime" Text="{Binding Time}" Width="64"
+                                           FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Classes="Icon LogLevel" Width="28" FontSize="13" HorizontalAlignment="Left" TextAlignment="Left"
                                            Classes.warning="{Binding Level, Converter={StaticResource Is}, ConverterParameter=WARNING}"
                                            Classes.error="{Binding Level, Converter={StaticResource Is}, ConverterParameter=ERROR}" />
-                                <TextBlock Text="{Binding Text}" />
+                                <TextBlock Name="LineText" Text="{Binding Text}"
+                                           FontFamily="{StaticResource MonoFont}" FontSize="12" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
