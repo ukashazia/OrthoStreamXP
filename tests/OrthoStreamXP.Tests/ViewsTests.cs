@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
@@ -131,7 +133,9 @@ public sealed class ViewsTests(HeadlessSession fixture)
                     await MainWindowTests.Flush(window);
                     var builder = VisiblePage<BuildSceneryView>(wizard, setup.Builder);
                     Assert.NotSame(main.BuildScenery, builder.DataContext);
-                    AssertPainted(window, Text(builder, setup.Builder.TargetFolder), dark);
+                    builder.FindControl<ToggleButton>("OptionsButton")!.IsChecked = true;
+                    await MainWindowTests.Flush(window);
+                    AssertPainted(window, Text(builder, setup.Builder.Photos.TargetFolder), dark);
                 }
             }
 
@@ -194,6 +198,101 @@ public sealed class ViewsTests(HeadlessSession fixture)
             }
         }));
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Build_options_map_updates_and_the_owned_guide_follow_the_build_kind(bool dark) => fixture.Dispatch(async () =>
+    {
+        using var tree = new TempTree();
+        using var mount = new MountController(tree.PathOf("settings.ini"));
+        using var maps = new PlayedGeofabrik();
+        var tile = new OrthoGlobalXP.Geo.TileCoordinate(51, 17);
+        PlayedGeofabrik.WriteBuilt(tree, "X-Plane 12", (tile, 100));
+        var photoSettings = new SceneryBuildPreferencesStore(tree.PathOf("scenery-build.json"));
+        photoSettings.Save(new SceneryBuildPreferences { ShowStreetMap = false });
+        var model = new BuildSceneryViewModel(mount, () => tree.PathOf("X-Plane 12"), () => tree.Root, _ => { },
+            photoSettings, new TestFolderPicker(), new WorldObjectsTools(
+                new SceneryObjectsPreferencesStore(tree.PathOf("scenery-objects.json")), tree.PathOf("downloads"),
+                new SceneryObjectsWorker(tree.PathOf("worker"))) { Http = maps });
+        model.Map.SetAvailable([tile]);
+        var page = new BuildSceneryView { DataContext = model };
+        Window owner = ControlRendering.Show(new ScrollViewer { Content = page }, dark, 1000, 1000);
+        try
+        {
+            await MainWindowTests.Flush(owner);
+            var photos = page.GetVisualDescendants().OfType<CheckBox>().Single(c => Equals(c.Content, "Tiles for streaming"));
+            var objects = page.GetVisualDescendants().OfType<CheckBox>().Single(c => Equals(c.Content, "World objects"));
+            var options = page.FindControl<ToggleButton>("OptionsButton")!;
+            var optionsPanel = page.FindControl<StackPanel>("Options")!;
+            var chevron = Assert.Single(options.GetVisualDescendants().OfType<TextBlock>(), text => text.Name == "PART_Chevron");
+            Assert.True(photos.IsChecked);
+            Assert.False(objects.IsChecked);
+            Assert.False(optionsPanel.IsEffectivelyVisible);
+            Assert.Equal(Brushes.Transparent, options.Background);
+            Assert.Equal(Icons.ChevronDown, chevron.Text);
+            Assert.Equal(10, chevron.FontSize);
+            options.IsChecked = true;
+            objects.IsChecked = true;
+            await MainWindowTests.Flush(owner);
+            var warning = page.FindControl<TextBlock>("WorldObjectsWarning")!;
+            Assert.True(warning.IsEffectivelyVisible);
+            Assert.Equal("World objects are tested with tiles for streaming built here by OrthoStreamXP. With other packages they may not fit as well.", warning.Text);
+            MainWindowTests.AssertBrush(warning, warning.Foreground, "WorldObjectsWarningBrush");
+            Assert.True(model.Photos.CorrectsWater);
+            Assert.True(optionsPanel.IsEffectivelyVisible);
+            Assert.Equal(Brushes.Transparent, options.Background);
+            Assert.Equal(Icons.ChevronUp, chevron.Text);
+
+            ComboBox Choice(string label) => page.GetVisualDescendants().OfType<ComboBox>().Single(c =>
+                Avalonia.Automation.AutomationProperties.GetName(c) == label && c.IsEffectivelyVisible);
+            var trees = Choice("Tree detail");
+            Assert.Equal(2, trees.SelectedValue);
+            trees.SelectedValue = 3;
+            Assert.Equal(3, model.Objects!.TreeLevel);
+            var buildings = Choice("Buildings missing in OpenStreetMap");
+            buildings.SelectedValue = OrthoLifeXP.Overture.MoreBuildings.Low;
+            Assert.Equal(OrthoLifeXP.Overture.MoreBuildings.Low, model.Objects.MoreBuildings);
+            Assert.True(Text(page, "Downloaded maps").IsEffectivelyVisible);
+            photos.IsChecked = false;
+            Assert.False(model.Photos.CorrectsWater);
+
+            await Assert.IsType<AsyncRelayCommand>(model.CheckMap).ExecuteAsync();
+            await MainWindowTests.Flush(owner);
+            Assert.Equal([tile], page.FindControl<TileMapView>("MapView")!.OutdatedTiles);
+            Assert.Equal(30, Choice("How much newer the map has to be").SelectedValue);
+            model.PickOutdated.Execute(null);
+            Assert.Equal([tile], model.Map.Selected);
+
+            var show = page.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "How it works"));
+            show.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var guide = Assert.IsType<BuildGuide>(Assert.Single(owner.OwnedWindows));
+            await MainWindowTests.Flush(guide);
+            Assert.Equal(owner.ActualThemeVariant, guide.ActualThemeVariant);
+            AssertPainted(guide, Text(guide, "Step by step"), dark);
+            Assert.True(Text(guide, "Updating world objects").IsEffectivelyVisible);
+
+            var setup = new BuildSceneryViewModel(mount, () => null, () => tree.Root, _ => { }, photoSettings, new TestFolderPicker());
+            try
+            {
+                Assert.Same(guide, BuildGuide.ShowFor(owner, setup));
+                await MainWindowTests.Flush(guide);
+                Assert.DoesNotContain(guide.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Text == "Updating world objects" && text.IsEffectivelyVisible);
+                owner.RequestedThemeVariant = dark ? ThemeVariant.Light : ThemeVariant.Dark;
+                await MainWindowTests.Flush(guide);
+                Assert.Equal(owner.ActualThemeVariant, guide.ActualThemeVariant);
+            }
+            finally { setup.Detach(); }
+            owner.Close();
+            Assert.False(guide.IsVisible);
+        }
+        finally
+        {
+            if (owner.IsVisible) owner.Close();
+            model.Detach();
+        }
+    });
+
     private static async Task CaptureDialog(Window owner, Window dialog, object model, Action<Window> verify)
     {
         Task<bool> result = dialog.ShowDialog<bool>(owner);
@@ -230,7 +329,9 @@ public sealed class ViewsTests(HeadlessSession fixture)
         var tabs = page.FindControl<TabControl>("Tabs")!;
         Assert.Equal(PackagesPageViewModel.BuildTab, tabs.SelectedIndex);
         var builder = VisiblePage<BuildSceneryView>(page, main.BuildScenery);
-        AssertPainted(window, Text(builder, main.BuildScenery.TargetFolder), dark);
+        builder.FindControl<ToggleButton>("OptionsButton")!.IsChecked = true;
+        await MainWindowTests.Flush(window);
+        AssertPainted(window, Text(builder, main.BuildScenery.Photos.TargetFolder), dark);
 
         tabs.SelectedIndex = PackagesPageViewModel.DownloadTab;
         await MainWindowTests.Flush(window);

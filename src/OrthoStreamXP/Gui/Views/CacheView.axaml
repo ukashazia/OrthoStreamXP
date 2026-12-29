@@ -210,7 +210,8 @@
                                     </StackPanel>
                                     <TextBlock Grid.Column="2" Text="{Binding Size}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0" />
                                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Command="{Binding Open}" ToolTip.Tip="Open folder" AutomationProperties.Name="Open folder">
+                                        <Button Command="{Binding Open}" ToolTip.Tip="{x:Static gui:CacheViewModel.OpenFolderLabel}"
+                                                AutomationProperties.Name="{x:Static gui:CacheViewModel.OpenFolderLabel}">
                                             <TextBlock Classes="Icon" Text="{x:Static gui:Icons.FolderOpen}" FontSize="14" />
                                         </Button>
                                         <Button Command="{Binding AskDelete}" Margin="8,0,0,0" ToolTip.Tip="Delete" AutomationProperties.Name="Delete">

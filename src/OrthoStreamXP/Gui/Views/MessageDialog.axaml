@@ -6,15 +6,37 @@
         x:DataType="gui:MessageDialogModel"
         Title="{Binding Title}" Width="480" MinHeight="150" MaxHeight="480"
         SizeToContent="Height" CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="TextBlock.DialogGlyph">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}" />
+        </Style>
+        <Style Selector="TextBlock.DialogGlyph.question">
+            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+        <Style Selector="TextBlock.DialogGlyph.success">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </Style>
+        <Style Selector="TextBlock.DialogGlyph.warning">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+        </Style>
+        <Style Selector="TextBlock.DialogGlyph.error">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+    </Window.Styles>
     <Grid Margin="24" RowDefinitions="*,Auto" ColumnDefinitions="Auto,*">
-        <TextBlock Grid.Column="0" Classes="Icon" Text="{Binding Glyph}" AutomationProperties.Name="{Binding SeverityLabel}"
+        <TextBlock Name="SeverityGlyph" Grid.Column="0" Classes="Icon DialogGlyph" Text="{Binding Glyph}"
+                   Classes.question="{Binding Severity, Converter={StaticResource Is}, ConverterParameter=Question}"
+                   Classes.success="{Binding Severity, Converter={StaticResource Is}, ConverterParameter=Success}"
+                   Classes.warning="{Binding Severity, Converter={StaticResource Is}, ConverterParameter=Warning}"
+                   Classes.error="{Binding Severity, Converter={StaticResource Is}, ConverterParameter=Error}"
+                   AutomationProperties.Name="{Binding SeverityLabel}"
                    FontSize="24" VerticalAlignment="Top" Margin="0,0,14,0"/>
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <SelectableTextBlock Text="{Binding Message}" TextWrapping="Wrap" />
         </ScrollViewer>
         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,20,0,0">
-            <Button Name="AcceptButton" Content="OK" Classes="accent" IsDefault="{Binding AcceptIsDefault}" MinWidth="88" Click="Accept" />
-            <Button Name="CancelButton" Content="Cancel" IsVisible="{Binding CanCancel}" IsCancel="True" IsDefault="{Binding CanCancel}"
+            <Button Name="AcceptButton" Content="OK" Classes.accent="{Binding AcceptIsDefault}" IsDefault="{Binding AcceptIsDefault}" MinWidth="88" Click="Accept" />
+            <Button Name="CancelButton" Content="Cancel" Classes.accent="{Binding CanCancel}" IsVisible="{Binding CanCancel}" IsCancel="True" IsDefault="{Binding CanCancel}"
                     MinWidth="88" Click="Cancel" />
         </StackPanel>
     </Grid>

@@ -13,16 +13,16 @@ public sealed partial class SceneryBuildTests
         var store = new SceneryBuildPreferencesStore(_tree.PathOf("scenery-build.json"));
         store.Save(new SceneryBuildPreferences { TargetFolder = built });
         var model = new BuildSceneryViewModel(new MountController(), () => null, () => packages, folder => packages = folder, store, new TestFolderPicker());
-        Assert.False(model.IsPackagesFolder);
-        Assert.True(model.StreamFromTarget.CanExecute(null));
+        Assert.False(model.Photos.IsPackagesFolder);
+        Assert.True(model.Photos.StreamFromTarget.CanExecute(null));
 
-        model.StreamFromTarget.Execute(null);
+        model.Photos.StreamFromTarget.Execute(null);
 
         Assert.Equal(built, packages);
-        Assert.True(model.IsPackagesFolder);
-        Assert.Equal(built, model.TargetFolder);
-        Assert.Equal("", model.TargetNote);
-        Assert.False(model.StreamFromTarget.CanExecute(null));
+        Assert.True(model.Photos.IsPackagesFolder);
+        Assert.Equal(built, model.Photos.TargetFolder);
+        Assert.Equal("", model.Photos.TargetNote);
+        Assert.False(model.Photos.StreamFromTarget.CanExecute(null));
     }
 
     [Fact]
@@ -34,10 +34,10 @@ public sealed partial class SceneryBuildTests
         store.Save(new SceneryBuildPreferences { TargetFolder = built });
         var model = new BuildSceneryViewModel(new MountController(), () => null, () => packages, _ => { }, store, new TestFolderPicker());
 
-        model.StreamFromTarget.Execute(null);
+        model.Photos.StreamFromTarget.Execute(null);
 
-        Assert.Equal(built, model.TargetFolder);
-        Assert.False(model.IsPackagesFolder);
+        Assert.Equal(built, model.Photos.TargetFolder);
+        Assert.False(model.Photos.IsPackagesFolder);
         Assert.Contains("cannot be the scenery packages folder", model.Status, StringComparison.Ordinal);
     }
 
@@ -47,8 +47,8 @@ public sealed partial class SceneryBuildTests
     [InlineData("", @"C:\X", false)]
     public void Windows_packages_paths_keep_their_drive_and_case_policy(string a, string b, bool same)
     {
-        Assert.Equal(same, OperatingSystem.IsWindows() ? BuildSceneryViewModel.SamePath(a, b)
-            : BuildSceneryViewModel.SamePath(a.Length == 0 ? "" : _tree.PathOf("Packages"),
+        Assert.Equal(same, OperatingSystem.IsWindows() ? PhotoTilesPart.SamePath(a, b)
+            : PhotoTilesPart.SamePath(a.Length == 0 ? "" : _tree.PathOf("Packages"),
                 _tree.PathOf(same ? "Packages" : "Other") + Path.DirectorySeparatorChar));
     }
 
@@ -62,10 +62,10 @@ public sealed partial class SceneryBuildTests
         using var mount = new MountController();
         var model = new BuildSceneryViewModel(mount, () => null, () => packages, folder => packages = folder, store, new TestFolderPicker());
 
-        model.StreamFromTarget.Execute(null);
+        model.Photos.StreamFromTarget.Execute(null);
         packages = _tree.PathOf("changed");
 
-        Assert.Equal(packages, model.TargetFolder);
-        Assert.False(model.StreamFromTarget.CanExecute(null));
+        Assert.Equal(packages, model.Photos.TargetFolder);
+        Assert.False(model.Photos.StreamFromTarget.CanExecute(null));
     }
 }

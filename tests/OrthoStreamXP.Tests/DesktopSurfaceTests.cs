@@ -78,12 +78,16 @@ public sealed class DesktopSurfaceTests(HeadlessSession fixture)
         owner.Show();
         try
         {
-            var dialog = new MessageDialog(new MessageDialogModel("OrthoStreamXP", "Stop streaming?", Severity.Warning, true));
+            var dialog = new MessageDialog(new MessageDialogModel("OrthoStreamXP", "Stop streaming?", Severity.Question, true));
             Task<bool> result = dialog.ShowDialog<bool>(owner);
             var cancel = dialog.FindControl<Button>("CancelButton");
             var ok = dialog.FindControl<Button>("AcceptButton");
+            var glyph = dialog.FindControl<TextBlock>("SeverityGlyph");
+            Assert.Equal(Icons.Question, glyph?.Text);
             Assert.True(cancel?.IsDefault);
+            Assert.Contains("accent", cancel!.Classes);
             Assert.False(ok?.IsDefault);
+            Assert.DoesNotContain("accent", ok!.Classes);
             (accept ? ok : cancel)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(accept, await result.ConfigureAwait(true));
         }

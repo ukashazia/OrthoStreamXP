@@ -35,6 +35,7 @@ public sealed class AppThemeTests(HeadlessSession fixture)
     public void Each_saved_theme_shows_as_its_own_choice()
     {
         Assert.Same(ThemeChoice.System, ThemeChoice.Of(AppTheme.System));
+        Assert.Equal(OperatingSystem.IsWindows() ? "Windows theme" : "System theme", ThemeChoice.System.Label);
         Assert.Same(ThemeChoice.Light, ThemeChoice.Of(AppTheme.Light));
         Assert.Same(ThemeChoice.Dark, ThemeChoice.Of(AppTheme.Dark));
     }

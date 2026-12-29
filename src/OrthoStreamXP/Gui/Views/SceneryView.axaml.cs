@@ -112,6 +112,13 @@ internal sealed partial class SceneryView : UserControl
         CancelSearchEdit();
     }
 
+    private void OnClearSearch(object? sender, RoutedEventArgs e)
+    {
+        if (_model is { } model) model.Search = "";
+        ClearSearchEditor();
+        SearchBox.Focus();
+    }
+
     private void OnEscape(object? sender, KeyEventArgs e)
     {
         // The shared reorder controller handles Escape while a row is being dragged.

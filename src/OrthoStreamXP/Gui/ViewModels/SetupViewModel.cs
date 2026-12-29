@@ -58,8 +58,9 @@ internal sealed class SetupViewModel : ObservableObject
         // Before the folders are chosen below: each choice tells it where packages would be built. "Stream from here" and a
         // build that made tiles both make that folder this setup's packages folder.
         Builder = new BuildSceneryViewModel(_main.Mount, () => _xplane, () => BuildFolder, UsePackagesFolder,
-            new SceneryBuildPreferencesStore(Path.Join(_main.ProfileRoot, "scenery-build.json")), _main.FolderPicker, () => ReferenceEquals(_main.Setup, this));
-        Builder.TilesBuilt += (_, folder) => UsePackagesFolder(folder);
+            new SceneryBuildPreferencesStore(Path.Join(_main.ProfileRoot, "scenery-build.json")), _main.FolderPicker,
+            isCurrent: () => ReferenceEquals(_main.Setup, this));
+        Builder.Photos.TilesBuilt += (_, folder) => UsePackagesFolder(folder);
 
         XPlaneOptions = [.. SystemCheck.FindXPlaneFolders().Select(f => new FolderOption(f, "X-Plane found here", ChooseXPlane))];
         // Which packages to use is the person's own choice: nothing is searched for, only the folder chosen before is offered.
@@ -134,7 +135,7 @@ internal sealed class SetupViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Photo-scenery packages built from X-Plane's own Global Scenery (the Packages page's Build tab), for someone without
+    /// Photo-scenery packages built from X-Plane's own Global Scenery (the Packages page's Build tab, photo tiles only), for someone without
     /// scenery packages: built into the folder chosen, or a suggested one.
     /// </summary>
     public BuildSceneryViewModel Builder { get; }
@@ -216,12 +217,20 @@ internal sealed class SetupViewModel : ObservableObject
         }
     }
 
+    public static string WelcomeText => OperatingSystem.IsWindows()
+        ? "OrthoStreamXP puts aerial photos into your X-Plane 12 photo scenery while you fly. This short setup checks your PC and asks where things are."
+        : "OrthoStreamXP puts aerial photos into your X-Plane 12 photo scenery while you fly. This short setup checks your computer and asks where things are.";
+
+    public static string BuildIntro => OperatingSystem.IsWindows()
+        ? "Build your own from X-Plane's Global Scenery: pick the areas on a map and OrthoStreamXP makes their packages here on your PC. The folder they are built in becomes your scenery packages folder."
+        : "Build your own from X-Plane's Global Scenery: pick the areas on a map and OrthoStreamXP makes their packages here on your computer. The folder they are built in becomes your scenery packages folder.";
+
     public static string PackageFolderExample
     {
         get
         {
             string example = OperatingSystem.IsMacOS() ? "/Users/alex/OrthoPackages" : @"D:\OrthoPackages";
-            return $"Choose the folder that holds your packages, such as {example}, with the packages Europe and Asia in it. Have none yet? Build your own below.";
+            return $"Choose the folder that holds your packages, not a package itself: for example {example}, with the packages Europe and Asia in it. Have none yet? Build your own below.";
         }
     }
 

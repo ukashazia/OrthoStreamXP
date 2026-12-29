@@ -9,6 +9,12 @@ internal sealed class AboutViewModel : ObservableObject, IPage
 {
     public const string ProjectPage = Setup.AppUpdates.Repository;
     public const string DonationPage = "https://www.paypal.com/donate/?hosted_button_id=KHUJKNM8PXR7E";
+
+    public static string ComputerHeading => OperatingSystem.IsWindows() ? "This PC" : "This computer";
+
+    public static string Description => OperatingSystem.IsWindows()
+        ? "OrthoStreamXP puts aerial photos into your X-Plane 12 scenery packages as you fly. It downloads the pictures from Bing and Esri, turns them into X-Plane textures and shows them to X-Plane through WinFsp. Your packages on disk are never changed."
+        : "OrthoStreamXP puts aerial photos into your X-Plane 12 scenery packages as you fly. It downloads the pictures from Bing and Esri, turns them into X-Plane textures and shows them to X-Plane through a filesystem driver. Your packages on disk are never changed.";
     private DesktopDriver _driver;
     private readonly Func<DesktopDriver> _probe;
 

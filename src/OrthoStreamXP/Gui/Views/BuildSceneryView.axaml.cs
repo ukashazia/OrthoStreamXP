@@ -16,6 +16,7 @@ namespace OrthoStreamXP.Gui;
 internal sealed partial class BuildSceneryView : UserControl
 {
     private const double ZoomStep = 1.6, PickedMaxPixelsPerDegree = 400;
+    private const double RestOfPage = 372, LowestMap = 320, HighestMap = 1000;
     private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(200);
 
     private readonly Action<string> _openLink;
@@ -57,7 +58,11 @@ internal sealed partial class BuildSceneryView : UserControl
         _visibilityPath = [.. this.GetSelfAndVisualAncestors()];
         foreach (Visual visual in _visibilityPath) visual.PropertyChanged += OnVisibilityChanged;
         _pageScroller = this.FindAncestorOfType<ScrollViewer>();
-        if (_pageScroller is { } scroller) scroller.ScrollChanged += OnPageScrolled;
+        if (_pageScroller is { } scroller)
+        {
+            scroller.ScrollChanged += OnPageScrolled;
+            FitMap(scroller.Viewport.Height);
+        }
 
         SetModel(DataContext as BuildSceneryViewModel);
     }
@@ -136,6 +141,11 @@ internal sealed partial class BuildSceneryView : UserControl
     private void OnZoomIn(object? sender, RoutedEventArgs e) => MapView.ZoomBy(ZoomStep);
 
     private void OnZoomOut(object? sender, RoutedEventArgs e) => MapView.ZoomBy(1 / ZoomStep);
+
+    private void OnShowGuide(object? sender, RoutedEventArgs e)
+    {
+        if (_root is Window owner && _model is { } model) BuildGuide.ShowFor(owner, model);
+    }
 
     private void OnShowPicked(object? sender, RoutedEventArgs e) => ShowPicked();
 
@@ -249,7 +259,14 @@ internal sealed partial class BuildSceneryView : UserControl
 
     private void OnPageScrolled(object? sender, ScrollChangedEventArgs e)
     {
-        if (ReferenceEquals(e.Source, _pageScroller) && e.OffsetDelta.Y != 0) DismissRegions();
+        if (!ReferenceEquals(e.Source, _pageScroller) || _pageScroller is not { } scroller) return;
+        if (e.OffsetDelta.Y != 0) DismissRegions();
+        if (e.ViewportDelta.Y != 0) FitMap(scroller.Viewport.Height);
+    }
+
+    private void FitMap(double viewportHeight)
+    {
+        if (viewportHeight > 0) MapArea.Height = Math.Clamp(viewportHeight - RestOfPage, LowestMap, HighestMap);
     }
 
     private void OnWindowDeactivated(object? sender, EventArgs e) => DismissRegions();

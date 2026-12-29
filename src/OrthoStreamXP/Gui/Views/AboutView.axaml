@@ -14,9 +14,9 @@
             </StackPanel>
 
             <TextBlock Classes="Secondary" Margin="0,20,0,0"
-                       Text="OrthoStreamXP puts aerial photos into your X-Plane 12 scenery packages as you fly. It downloads the pictures from Bing and Esri, turns them into X-Plane textures and shows them to X-Plane through a filesystem driver. Your packages on disk are never changed." />
+                       Text="{x:Static gui:AboutViewModel.Description}" />
 
-            <TextBlock Text="This computer" Classes="SectionTitle" />
+            <TextBlock Text="{x:Static gui:AboutViewModel.ComputerHeading}" Classes="SectionTitle" />
             <Border Classes="Card RowCard">
                 <Grid>
                     <Grid.ColumnDefinitions>

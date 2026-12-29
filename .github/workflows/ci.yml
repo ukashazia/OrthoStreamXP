@@ -65,7 +65,7 @@ jobs:
     needs: [changes, guide, desktop]
     runs-on: ubuntu-latest
     steps:
-      - name: Require the guide and the appropriate desktop checks
+      - name: Require the guide, desktop tests and installer payload checks
         env:
           CHANGES: ${{ needs.changes.result }}
           GUIDE: ${{ needs.guide.result }}

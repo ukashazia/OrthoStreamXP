@@ -227,9 +227,11 @@ internal sealed class HomeViewModel : ObservableObject, IPage
 
     public string ReviewTitle => _review is null ? "" : $"Tuning for {PresetName(_review.Level)} from your last flight";
 
+    private static string Machine => OperatingSystem.IsWindows() ? "PC" : "computer";
+
     public string ReviewText => _review is null ? ""
         : $"OrthoStreamXP watched {_review.MinutesInFlight:0} minutes of flying ({_review.When:g}). " +
-          (_review.HasChanges ? "These changes should make the scenery load better on your computer and connection:" : "It found:");
+          (_review.HasChanges ? $"These changes should make the scenery load better on your {Machine} and connection:" : "It found:");
 
     public IReadOnlyList<ReviewRow> ReviewRows => _review is null ? []
         : [.. _review.Suggestions.Select(s => new ReviewRow(s.Setting,
@@ -357,7 +359,7 @@ internal sealed class HomeViewModel : ObservableObject, IPage
         get
         {
             if (Mount.State != MountState.Running)
-                return "OrthoStreamXP finds X-Plane on this computer by itself while it runs; there is nothing to set up in X-Plane.";
+                return $"OrthoStreamXP finds X-Plane on this {Machine} by itself while it runs; there is nothing to set up in X-Plane.";
             if (_status?.Aircraft is not { } a)
                 return "Start X-Plane and load a flight. OrthoStreamXP follows the aircraft to build the scenery ahead of it.";
             string where = string.Create(CultureInfo.InvariantCulture,
@@ -712,9 +714,9 @@ internal sealed class HomeViewModel : ObservableObject, IPage
             if (_tuningNotice is not null) notices.Add(_tuningNotice);
             else if (Mount.LastReview is { TooShort: true } tooShort)
                 notices.Add(new Notice(Severity.Info, "Fly a little longer for tuning",
-                    $"After {Tuner.MinMinutesInFlight:0} minutes of flying or more, OrthoStreamXP suggests how to tune {PresetName(tooShort.Level)} for your PC and connection. This session had {tooShort.MinutesInFlight:0}."));
+                    $"After {Tuner.MinMinutesInFlight:0} minutes of flying or more, OrthoStreamXP suggests how to tune {PresetName(tooShort.Level)} for your {Machine} and connection. This session had {tooShort.MinutesInFlight:0}."));
             else if (Mount.LastReview is { Suggestions.Count: 0 } suited)
-                notices.Add(new Notice(Severity.Success, $"{PresetName(suited.Level)} suits your PC and connection",
+                notices.Add(new Notice(Severity.Success, $"{PresetName(suited.Level)} suits your {Machine} and connection",
                     $"OrthoStreamXP watched {suited.MinutesInFlight:0} minutes of flying and found nothing to tune."));
         }
         if (_xplaneProblem is not null) notices.Add(_xplaneProblem);
@@ -754,7 +756,7 @@ internal sealed record ReportStatRow(ReportStat Stat)
         ReportStatKind.Flight => Icons.Airplane,
         ReportStatKind.SharpScenery => Icons.Photo,
         ReportStatKind.Downloaded => Icons.Download,
-        ReportStatKind.TexturesBuilt => Icons.World,
+        ReportStatKind.TexturesBuilt => Icons.Wrench,
         _ => throw new ArgumentOutOfRangeException(nameof(Stat), Stat.Kind, "Unknown flight report stat."),
     };
 }

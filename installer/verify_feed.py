@@ -32,11 +32,11 @@ def manifest(xml):
     return {element.tag.split("}")[-1]: element.text for element in metadata}
 
 
-def verify_executable(archive, rid):
-    suffix = "/orthostreamxp.exe" if rid == "win-x64" else "/Contents/MacOS/orthostreamxp"
-    entries = [name for name in archive.namelist() if name.endswith(suffix)]
+def verify_executable(archive, rid, name):
+    suffix = f"/{name}.exe" if rid == "win-x64" else f"/Contents/MacOS/{name}"
+    entries = [entry for entry in archive.namelist() if entry.endswith(suffix)]
     if len(entries) != 1:
-        raise ValueError(f"Expected one {rid} apphost in {archive.filename}")
+        raise ValueError(f"Expected one {rid} {name} in {archive.filename}")
     with archive.open(entries[0]) as executable:
         if rid == "win-x64":
             header = executable.read(64)
@@ -51,6 +51,7 @@ def verify_executable(archive, rid):
             cpu = 0x0100000C if rid == "osx-arm64" else 0x01000007
             if header != struct.pack("<II", 0xFEEDFACF, cpu):
                 raise ValueError(f"Expected thin Mach-O apphost for {rid}")
+    return entries[0].removesuffix(suffix)
 
 def verify(directory, rid, version, app=None):
     channel, package_id, filename = identity(rid, version)
@@ -85,7 +86,9 @@ def verify(directory, rid, version, app=None):
         names = archive.namelist()
         if len(names) != len({name.casefold() for name in names}):
             raise ValueError(f"Duplicate archive entry in {package}")
-        verify_executable(archive, rid)
+        host = verify_executable(archive, rid, "orthostreamxp")
+        if verify_executable(archive, rid, "sceneryobjects-build") != host:
+            raise ValueError("The scenery objects worker must be beside the desktop apphost")
         entry = f"{package_id}.nuspec"
         data = manifest(archive.read(entry))
         expected_metadata = {

@@ -35,9 +35,11 @@ foreach ($directory in @($publish, $release)) {
 dotnet publish $project -c Release -r win-x64 --self-contained false -o $publish "-p:Version=$Version"
 if ($LASTEXITCODE -ne 0) { throw 'Windows publish failed' }
 
-foreach ($file in @('orthostreamxp.exe', 'winfsp-msil.dll', 'ispc_texcomp.dll', 'orthostreamxp.example.ini')) {
+foreach ($file in @('orthostreamxp.exe', 'sceneryobjects-build.exe', 'winfsp-msil.dll', 'ispc_texcomp.dll', 'orthostreamxp.example.ini')) {
     if (-not (Test-Path -LiteralPath (Join-Path $publish $file) -PathType Leaf)) { throw "Missing Windows payload $file" }
 }
+$worker = Start-Process -FilePath (Join-Path $publish 'sceneryobjects-build.exe') -ArgumentList 'invalid-argument' -NoNewWindow -Wait -PassThru
+if ($worker.ExitCode -ne 2) { throw "Windows scenery worker smoke test exited $($worker.ExitCode)" }
 if (Test-Path (Join-Path $publish 'liborthostreamxp_fuse.dylib')) { throw 'Unexpected macOS shim in Windows payload' }
 
 # The licence page: the notice (beta, the imagery's terms), then the full GPL-3.0.

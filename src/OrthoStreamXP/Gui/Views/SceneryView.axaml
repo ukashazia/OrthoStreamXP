@@ -24,10 +24,17 @@
             <Grid ColumnDefinitions="360,*" Margin="0,0,0,12">
                 <Grid>
                     <TextBox Name="SearchBox" Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
-                             Watermark="Package name or folder" Padding="34,6,10,6"
+                             Watermark="Package name or folder" Padding="34,6,30,6"
                              AutomationProperties.Name="Search the scenery list" />
                     <TextBlock Classes="Icon" Text="{x:Static gui:Icons.Search}" FontSize="14" HorizontalAlignment="Left"
                                Margin="12,0,0,0" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Button Name="ClearSearchButton" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Margin="0,0,4,0" Width="24" Height="24" Padding="0" Background="Transparent" BorderThickness="0"
+                            Click="OnClearSearch" ToolTip.Tip="Clear search" AutomationProperties.Name="Clear search"
+                            IsVisible="{Binding #SearchBox.Text, Converter={StaticResource Visible}}">
+                        <TextBlock Classes="Icon" Text="{x:Static gui:Icons.Dismiss}" FontSize="12"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </Button>
                 </Grid>
                 <TextBlock Grid.Column="1" Text="{Binding CountText}" Classes="Secondary" Margin="14,0,0,0"
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -51,13 +58,13 @@
                                                Cursor="SizeAll" ToolTip.Tip="Drag to change the order"
                                                IsVisible="{Binding $parent[ItemsControl].((gui:SceneryViewModel)DataContext).CanDrag}" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <Border Classes="Badge" Grid.Column="1" IsVisible="{Binding Streamed}"
+                                        <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
+                                            <TextBlock Name="PackName" Text="{Binding Name}" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                            <Border Name="StreamedBadge" Classes="Badge" Grid.Column="1" IsVisible="{Binding Streamed}"
                                                     ToolTip.Tip="Shown to X-Plane by OrthoStreamXP while it runs" Margin="8,0,0,0">
                                                 <TextBlock Text="OrthoStreamXP" />
                                             </Border>
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                                         </Grid>
                                         <TextBlock Classes="Caption" Text="{Binding Path}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
                                                    ToolTip.Tip="{Binding Path}" />

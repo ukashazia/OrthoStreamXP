@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    sceneryobjects-build: the Packages page's World objects option runs the SceneryObjects engine (OrthoLifeXP's) in this
+    process of its own, so it has the memory settings that engine is fast with, which would not suit the window streaming for
+    X-Plane. It lies next to the desktop app, published by OrthoStreamXP.csproj.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <IsRidAgnostic>false</IsRidAgnostic>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <!-- Not "sceneryobjects": names of assemblies ignore case, and the engine is SceneryObjects. -->
+    <AssemblyName>sceneryobjects-build</AssemblyName>
+    <RootNamespace>OrthoStreamXP.SceneryObjects</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Use the ordinary apphost and the same NuGet runtime files as the self-contained Mac desktop app.
+         The SDK's single-file host can statically link the SDK's own native compression library. -->
+    <PublishSingleFile Condition="'$(SelfContained)' == 'true' And $(RuntimeIdentifier.StartsWith('osx-'))">false</PublishSingleFile>
+    <DebugType>embedded</DebugType>
+    <!-- As OrthoLifeXP's command line: every core makes and drops millions of small things; one heap for all makes them wait. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- Time matters here, not memory: no shrinking of the heaps while it works. -->
+    <GarbageCollectionAdaptationMode>0</GarbageCollectionAdaptationMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Bytes. Arrays above this are only cleaned up with everything else, which stops all threads: at the usual 85 kB that took a third of the time. -->
+    <RuntimeHostConfigurationOption Include="System.GC.LOHThreshold" Value="16777216" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- What the engine depends on, same versions: polygon clipping, reading Overture Maps' buildings, and unpacking DSFs (7z). -->
+    <PackageReference Include="Clipper2" Version="2.0.0" />
+    <PackageReference Include="Parquet.Net" Version="6.0.3" />
+    <PackageReference Include="SharpCompress" Version="0.50.10" />
+    <Reference Include="SceneryObjects">
+      <HintPath>..\..\lib\SceneryObjects\SceneryObjects.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <!-- The lines it writes, shared with the window that reads them. -->
+    <Compile Include="..\OrthoStreamXP\Setup\Building\WorkerMessage.cs" Link="WorkerMessage.cs" />
+  </ItemGroup>
+
+  <!-- Omit the engine documentation and symbols from the publish folder. -->
+  <Target Name="ShapePublishFolder" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' or '%(Extension)' == '.xml'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

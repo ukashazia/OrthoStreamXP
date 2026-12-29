@@ -29,6 +29,21 @@ public sealed class MainWindowTests(HeadlessSession fixture)
             Assert.Equal(WindowStartupLocation.CenterScreen, window.WindowStartupLocation);
             Assert.Equal(["Home", "Settings", "Cache", "Packages", "X-Plane Custom Scenery",
                 "Airports", "Add-ons", "Log", "About"], model.Navigation.Select(item => item.Title));
+            var sceneryRow = RealizedRow(model.Scenery);
+            var sceneryLabel = Assert.Single(sceneryRow.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "X-Plane Custom Scenery");
+            var formatted = new FormattedText(sceneryLabel.Text!, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                new Typeface(sceneryLabel.FontFamily, sceneryLabel.FontStyle, sceneryLabel.FontWeight, sceneryLabel.FontStretch),
+                sceneryLabel.FontSize, Brushes.Black);
+            Assert.True(formatted.Width <= sceneryLabel.Bounds.Width,
+                $"Sidebar clipped 'X-Plane Custom Scenery': formatted {formatted.Width:0.##} > available {sceneryLabel.Bounds.Width:0.##} (sidebar={window.FindControl<Grid>("Pages")!.ColumnDefinitions[0].ActualWidth:0.##})");
+            foreach (int scale in new[] { 1, 2 })
+            {
+                using var render = new Avalonia.Media.Imaging.RenderTargetBitmap(
+                    new PixelSize((int)Math.Ceiling(sceneryRow.Bounds.Width * scale), (int)Math.Ceiling(sceneryRow.Bounds.Height * scale)),
+                    new Vector(96 * scale, 96 * scale));
+                render.Render(sceneryRow);
+                Assert.True(formatted.Width * scale <= sceneryLabel.Bounds.Width * scale);
+            }
             var airports = RealizedRow(model.Airports);
             var addons = RealizedRow(model.Addons);
             Assert.Contains(airports.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == Icons.Airplane);
@@ -72,8 +87,10 @@ public sealed class MainWindowTests(HeadlessSession fixture)
             AssertBrush(window, state.Fill, "SystemFillColorCautionBrush");
             SetMountState(model, MountState.Stopped);
             AssertBrush(window, state.Fill, "ControlStrongFillColorDefaultBrush");
+            var donate = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button => button.Command == model.Donate);
+            Assert.Equal("OrthoStreamXP is free. If you enjoy it, a donation via PayPal helps its development.", ToolTip.GetTip(donate));
             var theme = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button => button.Command == model.ChangeTheme);
-            Assert.NotNull(ToolTip.GetTip(theme));
+            Assert.Equal(ThemeChoice.ToolTip, ToolTip.GetTip(theme));
             ThemeVariant? previous = Application.Current!.RequestedThemeVariant;
             try
             {
@@ -85,9 +102,9 @@ public sealed class MainWindowTests(HeadlessSession fixture)
                     model.ChangeTheme.Execute(null);
                 }
                 Assert.Equal(3, labels.Count);
-                Assert.Contains("System theme", labels);
-                Assert.Contains("Light theme", labels);
-                Assert.Contains("Dark theme", labels);
+                Assert.Contains($"{ThemeChoice.System.Label} (click to change)", labels);
+                Assert.Contains("Light theme (click to change)", labels);
+                Assert.Contains("Dark theme (click to change)", labels);
             }
             finally { Application.Current.RequestedThemeVariant = previous; }
 
@@ -113,8 +130,8 @@ public sealed class MainWindowTests(HeadlessSession fixture)
             model.RunSetup();
             var builder = model.Setup!.Builder;
             var buildDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            typeof(BuildSceneryViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, true);
-            typeof(BuildSceneryViewModel).GetField("_buildTask", BindingFlags.Instance | BindingFlags.NonPublic)!
+            typeof(TileBuildViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, true);
+            typeof(TileBuildViewModel).GetField("_buildTask", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(builder, buildDone.Task);
             SetMountState(model, MountState.Running);
             try
@@ -126,8 +143,13 @@ public sealed class MainWindowTests(HeadlessSession fixture)
                 var build = Assert.IsType<MessageDialog>(Assert.Single(window.OwnedWindows));
                 Assert.Same(window, build.Owner);
                 Assert.True(window.IsVisible);
+                var buildModel = Assert.IsType<MessageDialogModel>(build.DataContext);
+                Assert.Equal(Severity.Question, buildModel.Severity);
+                Assert.Equal(Icons.Question, buildModel.Glyph);
                 Assert.True(build.FindControl<Button>("CancelButton")!.IsDefault);
-                Assert.Contains("tiles already built are kept", Assert.IsType<MessageDialogModel>(build.DataContext).Message, StringComparison.Ordinal);
+                Assert.Contains("accent", build.FindControl<Button>("CancelButton")!.Classes);
+                Assert.DoesNotContain("accent", build.FindControl<Button>("AcceptButton")!.Classes);
+                Assert.Contains("tiles already built are kept", buildModel.Message, StringComparison.Ordinal);
                 window.Close();
                 Assert.Same(build, Assert.Single(window.OwnedWindows));
                 build.Close(false);
@@ -142,11 +164,14 @@ public sealed class MainWindowTests(HeadlessSession fixture)
                 await Flush(window);
                 Assert.Empty(window.OwnedWindows);
                 Assert.False(window.Committed);
-                typeof(BuildSceneryViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, false);
+                typeof(TileBuildViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, false);
                 buildDone.SetResult();
                 await Flush(window);
                 var mount = Assert.IsType<MessageDialog>(Assert.Single(window.OwnedWindows));
-                Assert.Contains("loses the photo scenery", Assert.IsType<MessageDialogModel>(mount.DataContext).Message, StringComparison.Ordinal);
+                var mountModel = Assert.IsType<MessageDialogModel>(mount.DataContext);
+                Assert.Equal(Severity.Question, mountModel.Severity);
+                Assert.Equal(Icons.Question, mountModel.Glyph);
+                Assert.Contains("loses the photo scenery", mountModel.Message, StringComparison.Ordinal);
                 window.RequestClose();
                 Assert.Same(mount, Assert.Single(window.OwnedWindows));
                 mount.Close(false);
@@ -156,7 +181,7 @@ public sealed class MainWindowTests(HeadlessSession fixture)
             }
             finally
             {
-                typeof(BuildSceneryViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, false);
+                typeof(TileBuildViewModel).GetProperty(nameof(builder.IsBuilding))!.SetValue(builder, false);
                 buildDone.TrySetResult();
                 SetMountState(model, MountState.Stopped);
                 model.CloseSetup();

@@ -29,13 +29,16 @@ public sealed class ThemeResourceTests(HeadlessSession fixture)
             "ControlStrongFillColorDisabledBrush", "ControlStrongStrokeColorDefaultBrush", "SystemFillColorAttentionBrush",
             "SystemFillColorCautionBrush", "SystemFillColorCriticalBrush", "SystemFillColorSuccessBrush",
             "InfoBarErrorSeverityBackgroundBrush", "InfoBarInformationalSeverityBackgroundBrush", "InfoBarSuccessSeverityBackgroundBrush",
-            "InfoBarWarningSeverityBackgroundBrush",
+            "InfoBarWarningSeverityBackgroundBrush", "FocusStrokeColorOuterBrush", "WorldObjectsWarningBrush",
         ];
         foreach (string key in keys)
         {
             Assert.True(Application.Current!.TryFindResource(key, variant, out object? brush), key);
             Assert.IsAssignableFrom<IBrush>(brush);
         }
+        Assert.True(Application.Current!.TryFindResource("WorldObjectsWarningBrush", variant, out object? warningBrush));
+        Color expectedWarning = dark ? Color.Parse("#F58833") : Color.Parse("#E8690B");
+        Assert.Equal(expectedWarning, Assert.IsAssignableFrom<ISolidColorBrush>(warningBrush).Color);
     });
 
     [Theory]
@@ -94,18 +97,27 @@ public sealed class ThemeResourceTests(HeadlessSession fixture)
         }
     });
 
-    [Fact]
-    public Task Tabs_use_compact_headers_and_choice_cards_stretch_to_full_width() => fixture.Dispatch(() =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Tabs_use_outlined_regular_weight_headers_and_choice_cards_stretch_to_full_width(bool dark) => fixture.Dispatch(() =>
     {
-        var tab = new TabItem { Header = "Quality", Content = new RadioButton { Classes = { "ChoiceCard" }, Content = "Balanced" } };
-        var tabs = new TabControl { ItemsSource = new[] { tab } };
-        var window = new Window { Width = 600, Height = 300, Content = tabs };
-        window.Show();
+        var quality = new TabItem { Header = "Quality", Content = new RadioButton { Classes = { "ChoiceCard" }, Content = "Balanced" } };
+        var folders = new TabItem { Header = "Folders", Content = new TextBlock { Text = "Paths" } };
+        var tabs = new TabControl { ItemsSource = new[] { quality, folders }, SelectedIndex = 0 };
+        var window = ControlRendering.Show(tabs, dark, 600, 300);
         try
         {
             window.UpdateLayout();
-            Assert.Equal(14, tab.FontSize);
-            var card = Assert.IsType<RadioButton>(tab.Content);
+            Assert.Equal(14, quality.FontSize);
+            Assert.Equal(FontWeight.Normal, quality.FontWeight);
+            Assert.Equal(FontWeight.Normal, folders.FontWeight);
+            Assert.Same(quality.FindResource(window.ActualThemeVariant, "CardBackgroundFillColorDefaultBrush"), quality.Background);
+            Assert.Same(quality.FindResource(window.ActualThemeVariant, "CardStrokeColorDefaultBrush"), quality.BorderBrush);
+            Assert.Equal(Brushes.Transparent, folders.Background);
+            Assert.Equal(Brushes.Transparent, folders.BorderBrush);
+            Assert.DoesNotContain(quality.GetVisualDescendants().OfType<Border>(), border => border.Name == "PART_SelectedPipe");
+            var card = Assert.IsType<RadioButton>(quality.Content);
             Assert.Equal(HorizontalAlignment.Stretch, card.HorizontalAlignment);
             Assert.True(card.Bounds.Width > 500, $"Expected stretched choice card width, got {card.Bounds.Width}");
         }

@@ -1,0 +1,98 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:gui="using:OrthoStreamXP.Gui"
+        x:Class="OrthoStreamXP.Gui.BuildGuide" x:ClassModifier="internal" x:DataType="gui:BuildSceneryViewModel"
+        Title="How to build scenery" Width="640" Height="720" MinWidth="440" MinHeight="340"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        TransparencyLevelHint="Mica, AcrylicBlur, Blur"
+        TransparencyBackgroundFallback="{DynamicResource SolidBackgroundFillColorBaseBrush}" Background="Transparent">
+    <Window.Styles>
+        <Style Selector="TextBlock.GuideSection">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,22,0,0" />
+        </Style>
+        <Style Selector="HeaderedContentControl.GuideEntry">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <DockPanel Margin="0,10,0,0">
+                        <TextBlock Name="EntryLabel" DockPanel.Dock="Left" Text="{TemplateBinding Header}"
+                                   FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,14,0" />
+                        <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" />
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="HeaderedContentControl.GuideEntry /template/ TextBlock#EntryLabel">
+            <Setter Property="Width" Value="150" />
+        </Style>
+        <Style Selector="HeaderedContentControl.Step /template/ TextBlock#EntryLabel">
+            <Setter Property="Width" Value="14" />
+        </Style>
+    </Window.Styles>
+    <Grid>
+        <Border Name="BackdropScrim" IsHitTestVisible="False" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Opacity="0" />
+        <Grid Margin="24,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border Classes="Card" Padding="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16,20,18">
+                    <StackPanel>
+                        <TextBlock Text="Step by step" Classes="GuideSection" Margin="0" />
+                        <HeaderedContentControl Classes="GuideEntry Step" Header="1" Content="Check what to build at the top. Not sure? Check both."
+                                                IsVisible="{Binding HasChoice, Converter={StaticResource Visible}}" />
+                        <HeaderedContentControl Classes="GuideEntry Step" Header="1" Content="See that the page shows no warning about the folder; if it does, choose another or press Stream from here."
+                                                IsVisible="{Binding HasChoice, Converter={StaticResource Visible}, ConverterParameter=Invert}" />
+                        <HeaderedContentControl Classes="GuideEntry Step" Header="2" Content="Pick the tiles: click them on the map, or search for a region or country and press Pick. Start with one or two around an airport you know." />
+                        <HeaderedContentControl Classes="GuideEntry Step" Header="3" Content="Close X-Plane if you build world objects, then press Build the picked tiles. You can stop at any time: finished tiles are kept."
+                                                IsVisible="{Binding HasChoice, Converter={StaticResource Visible}}" />
+                        <HeaderedContentControl Classes="GuideEntry Step" Header="3" Content="Press Build the picked tiles. You can stop at any time: finished tiles are kept."
+                                                IsVisible="{Binding HasChoice, Converter={StaticResource Visible}, ConverterParameter=Invert}" />
+                        <HeaderedContentControl Classes="GuideEntry Step" Header="4" Content="When the tiles are green, start OrthoStreamXP, then X-Plane. If OrthoStreamXP was running during the build, restart it with X-Plane closed." />
+
+                        <StackPanel IsVisible="{Binding HasChoice, Converter={StaticResource Visible}}">
+                            <TextBlock Text="What to build" Classes="GuideSection" />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Tiles for streaming" Content="The ground, covered with aerial photos as you fly. Takes seconds for a tile. Needs OrthoStreamXP running when you fly." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="World objects" Content="What stands on the ground: buildings, trees, roads, power lines and more, from OpenStreetMap. Tested with tiles for streaming built here; with other packages they may not fit as well. Takes a minute or so for a tile, after downloading hundreds of megabytes once." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Both" Content="The complete look. The ground also gets more exact coasts, lakes and rivers." />
+
+                            <TextBlock Text="Options for world objects" Classes="GuideSection" />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Tree detail" Content="Finer finds more single trees, but downloads more: from about 70 MB to 1.8 GB for a tile. Medium suits most." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Buildings missing in OpenStreetMap" Content="Fills gaps in the map with buildings found on satellite pictures. Makes the biggest difference in Latin America, Africa and Asia. Start with Medium, and choose Low if X-Plane runs slower. Their heights are estimated." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Lights on every road and railway" Content="For brighter nights. Many more lamps, so X-Plane may run slower at night." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Rebuild unchanged tiles" Content="Builds everything again, even what is up to date. Seldom needed: try it if a tile looks wrong." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Downloaded maps, tree heights and extra buildings" Content="Kept so that the next build is quicker. Delete them to free space: the tiles you built stay, and a later build downloads what it needs again." />
+
+                            <TextBlock Text="How long it takes" Classes="GuideSection" />
+                            <HeaderedContentControl Classes="GuideEntry" Header="First build" Content="The longest, as the maps, tree heights and extra buildings are downloaded. They are kept, so building the same area again is much quicker." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Your internet speed" Content="Decides most of the first build. A lower Tree detail downloads less." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="The data servers" Content="The data comes from free public servers. They can be slow or busy, so a download may take long even on a fast connection." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="Your computer" Content="Once everything is downloaded, the processor matters most. World objects take a minute or so for a tile, longer on an older computer." />
+                            <HeaderedContentControl Classes="GuideEntry" Header="The place" Content="Large cities take longer than open country, and more tiles take more time. Try a few tiles first to see how long it takes for you." />
+
+                            <TextBlock Text="Updating world objects" Classes="GuideSection" />
+                            <HeaderedContentControl Classes="GuideEntry Step" Header="1" Content="Press Check for newer maps under the map. The maps are not downloaded yet." />
+                            <HeaderedContentControl Classes="GuideEntry Step" Header="2" Content="Choose how much newer the map has to be. There is a new one every day, so a month or more is a good choice." />
+                            <HeaderedContentControl Classes="GuideEntry Step" Header="3" Content="Press Pick these tiles, then Build the picked tiles. That downloads their newer maps; every other build uses the maps you already have. Tiles where nothing changed are left as they are." />
+                        </StackPanel>
+
+                        <TextBlock Text="On the map" Classes="GuideSection" />
+                        <HeaderedContentControl Classes="GuideEntry" Header="Click" Content="Pick or drop a tile" />
+                        <HeaderedContentControl Classes="GuideEntry" Header="Shift + drag" Content="Pick several" />
+                        <HeaderedContentControl Classes="GuideEntry" Header="Ctrl or Command + drag" Content="Drop several" />
+                        <HeaderedContentControl Classes="GuideEntry" Header="Drag, scroll or pinch" Content="Move the map or zoom" />
+                        <HeaderedContentControl Classes="GuideEntry" Header="Green tile" Content="Built: it has everything you checked at the top"
+                                                IsVisible="{Binding HasChoice, Converter={StaticResource Visible}}" />
+                        <HeaderedContentControl Classes="GuideEntry" Header="Green tile" Content="Built"
+                                                IsVisible="{Binding HasChoice, Converter={StaticResource Visible}, ConverterParameter=Invert}" />
+                        <HeaderedContentControl Classes="GuideEntry" Header="Failed tile" Content="The list under the build button says why" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+            <Button Grid.Row="1" Content="Close" IsCancel="True" MinWidth="96" HorizontalAlignment="Right" Margin="0,16,0,0" Click="OnClose" />
+        </Grid>
+    </Grid>
+</Window>

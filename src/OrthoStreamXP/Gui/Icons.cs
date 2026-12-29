@@ -17,7 +17,7 @@ internal static class Icons
     public const string Delete = "\uF34D";
     public const string Play = "\uF606";
     public const string Pause = "\uF5A2";
-    public const string GripperBarHorizontal = "\uF3C1";
+    public const string GripperBarHorizontal = "\uF64A";
     public const string System = "\uF35A";
     public const string Globe = "\uF45B";
     public const string Warning = "\uF86A";
@@ -31,11 +31,16 @@ internal static class Icons
     public const string Photo = "\uF489";
     public const string Completed = "\uF299";
     public const string Info = "\uF4A4";
-    public const string FitPage = "\uE685";
+    public const string Question = "\uF63E";
+    public const string FitPage = "\uF590";
+    public const string Wrench = "\uF8C1";
     public const string Diagnostic = "\uE9DD";
     public const string ReportDocument = "\uE558";
     public const string ErrorBadge = "\uF36E";
+    public const string Dismiss = "\uF36A";
     public const string Puzzle = "\uE9EA";
     public const string Heart = "\uF47A";
     public const string HardDrive = "\U000F0306";
+    public const string ChevronDown = "\uF2A4";
+    public const string ChevronUp = "\uF2B7";
 }

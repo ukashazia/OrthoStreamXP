@@ -17,6 +17,8 @@ namespace OrthoStreamXP.Gui;
 internal sealed class TileMapView : Control
 {
     public static readonly StyledProperty<TileMapModel?> ModelProperty = AvaloniaProperty.Register<TileMapView, TileMapModel?>(nameof(Model));
+    public static readonly StyledProperty<IReadOnlyList<TileCoordinate>?> OutdatedTilesProperty =
+        AvaloniaProperty.Register<TileMapView, IReadOnlyList<TileCoordinate>?>(nameof(OutdatedTiles));
     public static readonly StyledProperty<bool> ShowStreetMapProperty = AvaloniaProperty.Register<TileMapView, bool>(nameof(ShowStreetMap));
     public static readonly StyledProperty<bool> ShowCitiesProperty = AvaloniaProperty.Register<TileMapView, bool>(nameof(ShowCities), true);
     public static readonly StyledProperty<IReadOnlyList<Runway>?> RunwaysProperty =
@@ -43,6 +45,7 @@ internal sealed class TileMapView : Control
     private const int MaxCityOccupancy = 400;
     private const double MinScale = 540, MaxScale = 256.0 * (1 << 16);
     private const double GridFrom = 6, LabelsFrom = 56, FinerTexturesFrom = 40, RunwaysFrom = 90;
+    private const double AirportCodesFrom = 120, OtherAirportIdsFrom = 500;
     private const int PreviewTilesPerFrame = 64;
 
     private static readonly IPen RunwayPen = new Pen(Brushes.White, 2.5) { LineCap = PenLineCap.Round }.ToImmutable();
@@ -59,6 +62,8 @@ internal sealed class TileMapView : Control
     private readonly List<Edge> _sceneryEdges = [];
     private readonly Dictionary<TileCoordinate, IReadOnlyList<FinerTexture>> _preview = [];
     private readonly Dictionary<TileCoordinate, List<Runway>> _runwaysByTile = [];
+    private readonly Dictionary<TileCoordinate, List<Airport>> _airportsByTile = [];
+    private readonly Dictionary<string, Geometry?> _airportLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<GlobalCity, Geometry?> _cityLabels = [];
     private readonly Func<IStreetMapTiles> _streetMapFactory;
     private IStreetMapTiles? _streetMap;
@@ -85,7 +90,7 @@ internal sealed class TileMapView : Control
 
     static TileMapView() => AffectsRender<TileMapView>(ModelProperty, ShowStreetMapProperty, ShowCitiesProperty, RunwaysProperty,
         AirportPreviewProperty, CitiesProperty, BackgroundProperty, ForegroundProperty, PickedBrushProperty, BuiltBrushProperty,
-        BuildingBrushProperty, FailedBrushProperty);
+        BuildingBrushProperty, FailedBrushProperty, OutdatedTilesProperty);
 
     public TileMapView() : this(static () => new StreetMapTiles()) { }
 
@@ -107,6 +112,7 @@ internal sealed class TileMapView : Control
     public event EventHandler<TileCoordinate?>? HoverChanged;
 
     public TileMapModel? Model { get => GetValue(ModelProperty); set => SetValue(ModelProperty, value); }
+    public IReadOnlyList<TileCoordinate>? OutdatedTiles { get => GetValue(OutdatedTilesProperty); set => SetValue(OutdatedTilesProperty, value); }
     public bool ShowStreetMap { get => GetValue(ShowStreetMapProperty); set => SetValue(ShowStreetMapProperty, value); }
     public bool ShowCities { get => GetValue(ShowCitiesProperty); set => SetValue(ShowCitiesProperty, value); }
     public IReadOnlyList<Runway>? Runways { get => GetValue(RunwaysProperty); set => SetValue(RunwaysProperty, value); }
@@ -200,7 +206,14 @@ internal sealed class TileMapView : Control
         if (PixelsPerDegree >= FinerTexturesFrom) DrawAirports(context, rect.Width, rect.Height);
         else ReleaseAirportBitmap();
         if (PixelsPerDegree >= LabelsFrom) DrawLabels(context, rect.Width, rect.Height);
-        if (ShowCities) DrawCities(context, rect.Width, rect.Height);
+        bool nameAirports = PixelsPerDegree >= AirportCodesFrom;
+        if (nameAirports || ShowCities)
+        {
+            var placed = new List<Rect>();
+            if (nameAirports) DrawAirportCodes(context, rect.Width, rect.Height, placed);
+            if (ShowCities) DrawCities(context, rect.Width, rect.Height, placed);
+        }
+        DrawOutdatedTiles(context, rect);
         if (_pointer is not null && _drag is DragMode.Pick or DragMode.Drop && _moved)
             context.DrawRectangle(colours.RectangleFill, colours.RectanglePen, new Rect(_pressedAt, _lastMouse).Normalize());
     }
@@ -481,6 +494,7 @@ internal sealed class TileMapView : Control
     private void IndexRunways()
     {
         _runwaysByTile.Clear();
+        _airportsByTile.Clear();
         if (Runways is not { } runways) return;
         foreach (Runway runway in runways)
         {
@@ -489,6 +503,13 @@ internal sealed class TileMapView : Control
             var tile = new TileCoordinate((int)Math.Floor(lat), (int)Math.Floor(lon));
             if (!_runwaysByTile.TryGetValue(tile, out List<Runway>? list)) _runwaysByTile[tile] = list = [];
             list.Add(runway);
+        }
+        foreach (Airport airport in AirportsOf(runways))
+        {
+            var tile = new TileCoordinate((int)Math.Floor((airport.South + airport.North) / 2),
+                (int)Math.Floor((airport.West + airport.East) / 2));
+            if (!_airportsByTile.TryGetValue(tile, out List<Airport>? list)) _airportsByTile[tile] = list = [];
+            list.Add(airport);
         }
     }
 
@@ -776,6 +797,19 @@ internal sealed class TileMapView : Control
         _airportComplete = false;
     }
 
+    private void DrawOutdatedTiles(DrawingContext context, Rect viewport)
+    {
+        if (OutdatedTiles is not { Count: > 0 } outdated) return;
+        var edge = new Pen(Foreground, 1);
+        double radius = Math.Clamp(PixelsPerDegree / 5, 1.5, 4);
+        foreach (TileCoordinate tile in outdated)
+        {
+            if (Math.Abs(tile.Lat + 0.5) > MaxLatitude) continue;
+            Point centre = ToScreen(tile.Lon + 0.5, tile.Lat + 0.5);
+            if (viewport.Contains(centre)) context.DrawEllipse(BuildingBrush, edge, centre, radius, radius);
+        }
+    }
+
     private void DrawLabels(DrawingContext dc, double width, double height)
     {
         IBrush brush = ShowStreetMap ? Colours.StreetLabel : Colours.Label;
@@ -797,13 +831,12 @@ internal sealed class TileMapView : Control
     /// Names the cities big enough for the zoom, most important first, each beside its dot (right, else left); a name that
     /// would overlap one already placed is left out.
     /// </summary>
-    private void DrawCities(DrawingContext dc, double width, double height)
+    private void DrawCities(DrawingContext dc, double width, double height, List<Rect> placed)
     {
         if (Cities is not { } cities) return;
         double zoom = Math.Log2(_scale / 256) + CityZoomBias;
         IBrush text = ShowStreetMap ? StreetCityText : Colours.CityText;
         IPen halo = ShowStreetMap ? StreetCityHalo : Colours.CityHalo;
-        var placed = new List<Rect>();
         foreach (GlobalCity city in cities)
         {
             if (city.MinZoom > zoom || placed.Count >= MaxCityOccupancy) break;
@@ -825,15 +858,77 @@ internal sealed class TileMapView : Control
                 dc.DrawGeometry(text, null, label);
             }
         }
+    }
 
-        static bool Overlaps(List<Rect> placed, Rect box)
+    private static bool Overlaps(List<Rect> placed, Rect box)
+    {
+        foreach (Rect other in placed)
         {
-            foreach (Rect other in placed)
-            {
-                if (OrthoStreamXP.Gui.Cities.Overlap(other, box)) return true;
-            }
-            return false;
+            if (OrthoStreamXP.Gui.Cities.Overlap(other, box)) return true;
         }
+        return false;
+    }
+
+    /// <summary>The airports of X-Plane's runways, each with the box around its runways.</summary>
+    internal static IEnumerable<Airport> AirportsOf(IEnumerable<Runway> runways) => runways
+        .Where(r => r.Airport.Length > 0 && Math.Abs(r.Lat1 + r.Lat2) < 180 && Math.Abs(r.Lon1 + r.Lon2) < 360)
+        .GroupBy(r => r.Airport)
+        .Select(g => new Airport(g.Key, g.Min(r => Math.Min(r.Lon1, r.Lon2)), g.Min(r => Math.Min(r.Lat1, r.Lat2)),
+            g.Max(r => Math.Max(r.Lon1, r.Lon2)), g.Max(r => Math.Max(r.Lat1, r.Lat2)), g.Max(r => r.LengthM)));
+
+    /// <summary>
+    /// Writes the airports' codes beside their runways (below, else above, right or left), those with the longest runways
+    /// first; one that would overlap a name already placed is left out until the map is zoomed in.
+    /// </summary>
+    private void DrawAirportCodes(DrawingContext dc, double width, double height, List<Rect> placed)
+    {
+        const double Gap = 4;
+        var (west, north) = ToGeo(new Point(0, 0));
+        var (east, south) = ToGeo(new Point(width, height));
+        var visible = new List<Airport>();
+        for (int lat = Math.Max((int)Math.Floor(south), -85); lat <= Math.Min((int)Math.Floor(north), 84); lat++)
+        {
+            for (int lon = Math.Max((int)Math.Floor(west), -180); lon <= Math.Min((int)Math.Floor(east), 179); lon++)
+            {
+                if (_airportsByTile.TryGetValue(new TileCoordinate(lat, lon), out List<Airport>? airports)) visible.AddRange(airports);
+            }
+        }
+        IBrush text = ShowStreetMap ? StreetCityText : Colours.CityText;
+        IPen halo = ShowStreetMap ? StreetCityHalo : Colours.CityHalo;
+        foreach (Airport airport in visible.OrderByDescending(a => a.LongestM).ThenBy(a => a.Code, StringComparer.Ordinal))
+        {
+            if (!airport.HasIcaoCode && PixelsPerDegree < OtherAirportIdsFrom) continue;
+            Rect field = new(ToScreen(airport.West, airport.North), ToScreen(airport.East, airport.South));
+            if (field.Right < 0 || field.Left > width || field.Bottom < 0 || field.Top > height) continue;
+            if (AirportLabel(airport.Code) is not { } label || !MapDrawing.HasArea(label.Bounds.Size)) continue;
+            Rect bounds = label.Bounds;
+            Size size = new(bounds.Width + 2, bounds.Height + 2);
+            double middleX = (field.Left + field.Right - size.Width) / 2, middleY = (field.Top + field.Bottom - size.Height) / 2;
+            ReadOnlySpan<Point> corners =
+            [
+                new(middleX, field.Bottom + Gap), new(middleX, field.Top - Gap - size.Height),
+                new(field.Right + Gap, middleY), new(field.Left - Gap - size.Width, middleY),
+            ];
+            foreach (Point corner in corners)
+            {
+                var box = new Rect(corner, size);
+                if (Overlaps(placed, box)) continue;
+                placed.Add(box);
+                using (dc.PushTransform(Matrix.CreateTranslation(box.X + 1 - bounds.X, box.Y + 1 - bounds.Y)))
+                {
+                    dc.DrawGeometry(null, halo, label);
+                    dc.DrawGeometry(text, null, label);
+                }
+                break;
+            }
+        }
+    }
+
+    private Geometry? AirportLabel(string code)
+    {
+        if (_airportLabels.TryGetValue(code, out Geometry? label)) return label;
+        FormattedText text = MapDrawing.Text(code, 11, Brushes.Black, CultureInfo.InvariantCulture, FontWeight.SemiBold);
+        return _airportLabels[code] = text.BuildGeometry(default);
     }
 
     /// <summary>A city's name as outlines (so it can have a halo), made once: capitals and the largest cities stand out.</summary>
@@ -905,6 +1000,13 @@ internal sealed class TileMapView : Control
     private static ImmutableSolidColorBrush Solid(Color color) => new ImmutableSolidColorBrush(color);
 
     /// <summary>Tiles <see cref="West"/> to <see cref="East"/> (inclusive) of one row, all of one shade.</summary>
+    /// <summary>An airport's code, the box around its runways in degrees, and the length of its longest one.</summary>
+    internal readonly record struct Airport(string Code, double West, double South, double East, double North, double LongestM)
+    {
+        /// <summary>ICAO codes are four letters; X-Plane gives the other airports ids of its own or their country's.</summary>
+        public bool HasIcaoCode => Code.Length == 4 && Code.All(char.IsAsciiLetterUpper);
+    }
+
     private readonly record struct Run(int West, int East, Shade Shade);
 
     /// <summary>One side of a tile, in degrees: west to east along a parallel, or south to north along a meridian.</summary>

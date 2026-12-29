@@ -121,7 +121,7 @@ internal sealed class AddonsViewModel : ObservableObject, IPage
 
     public string? RunningNote => _xplaneRunning switch
     {
-        true => "X-Plane is running: a plugin installed now is loaded at its next start. Close X-Plane to update or remove an add-on.",
+        true => "X-Plane is running: a plugin installed now is loaded at its next start. Close X-Plane to update or remove a plugin.",
         null => "X-Plane status is unavailable. Check that it is closed before changing add-ons.",
         false => null,
     };

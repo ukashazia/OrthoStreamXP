@@ -40,7 +40,7 @@ public sealed class StreetMapTilesTests(HeadlessSession fixture)
             Assert.Equal(4, http.Peak);
             Assert.Equal(1, published);
             Assert.Equal("https://tile.openstreetmap.org/5/19/1.png", replacement.Uri.AbsoluteUri);
-            Assert.StartsWith("OrthoStreamXP/1.1.0 ", replacement.Agent, StringComparison.Ordinal);
+            Assert.StartsWith("OrthoStreamXP/3.0.1 ", replacement.Agent, StringComparison.Ordinal);
             active[1].Reply(Png());
             Request last = await http.NextAsync();
             Assert.Equal(farther.X, last.X);

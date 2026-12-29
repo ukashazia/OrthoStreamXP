@@ -126,7 +126,9 @@ public sealed class SettingsViewTests(HeadlessSession fixture)
             Assert.True(CommandButton(page, model.OpenFile).Focus());
             Assert.Equal("127.0.0.1:49000", SettingsDocument.Load(model.FilePath).Get("xplane-address"));
             Assert.True(CommandButton(page, model.RunSetup).IsEffectivelyEnabled);
-            Assert.True(Text(page, model.FilePath).IsEffectivelyVisible);
+            var footer = page.FindControl<TextBlock>("SavedFooter")!;
+            Assert.True(footer.IsEffectivelyVisible);
+            Assert.Contains(footer.Inlines!.OfType<Avalonia.Controls.Documents.Run>(), run => run.Text == model.FilePath);
             using var frame = ControlRendering.Render(page);
             Assert.True(ControlRendering.Count(frame, new PixelRect(0, 0, frame.Width, frame.Height), c => c.Alpha > 0) > 1000);
         }
@@ -303,6 +305,39 @@ public sealed class SettingsViewTests(HeadlessSession fixture)
             await main.StopBackgroundWorkAsync().ConfigureAwait(true);
         }
     });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Tab_headers_stay_on_a_single_stable_row_at_minimum_width(bool dark) => fixture.Dispatch(() =>
+        MainWindowTests.WithShell(dark, async (window, main, _) =>
+        {
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            main.Show(main.Settings);
+            await MainWindowTests.Flush(window);
+            var page = Assert.Single(window.GetVisualDescendants().OfType<SettingsView>());
+            var tabs = page.FindControl<TabControl>("Tabs")!;
+            var items = tabs.Items.Cast<TabItem>().ToArray();
+            double[] baselineTops = [.. items.Select(item => item.TranslatePoint(default, tabs)!.Value.Y)];
+            string layout = $"tabs={tabs.Bounds.Width:0.#}; " + string.Join(", ", items.Select(i => $"{i.Header}={i.Bounds.Width:0.#}@{i.TranslatePoint(default, tabs)!.Value.Y:0.#}"));
+            Assert.True(baselineTops.All(top => Math.Abs(top - baselineTops[0]) <= 1), layout);
+            for (int index = 0; index < items.Length; index++)
+            {
+                SetTab(window, tabs, index);
+                Assert.Equal(FontWeight.Normal, items[index].FontWeight);
+                double[] currentTops = [.. items.Select(item => item.TranslatePoint(default, tabs)!.Value.Y)];
+                Assert.Equal(baselineTops, currentTops);
+            }
+            SetTab(window, tabs, 2);
+            var heading = page.FindControl<TextBlock>("ProviderHeading")!;
+            var provider = page.FindControl<ComboBox>("ProviderChoice")!;
+            Assert.True(heading.IsEffectivelyVisible);
+            Assert.True(heading.Bounds.Width >= 300, $"Expected unclipped provider heading at 820x560, got width {heading.Bounds.Width:0.#}");
+            Assert.True(provider.IsEffectivelyVisible);
+            Assert.True(provider.Bounds.Width >= 300 && provider.Bounds.Width <= tabs.Bounds.Width,
+                $"Expected provider combo width within card at 820x560, got {provider.Bounds.Width:0.#} (tabs={tabs.Bounds.Width:0.#})");
+        }));
 
     private static MainViewModel CreateMain(TempTree tree, TestFolderPicker? picker = null)
     {

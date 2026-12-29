@@ -152,7 +152,7 @@ internal sealed partial class MainWindow : Window, IDisposable
             string message = prompt == ShutdownCoordinator.BuildPrompt
                 ? "Scenery is being built. Stop the build and close?\n\nThe tiles already built are kept."
                 : "OrthoStreamXP is running. If you close it, X-Plane loses the photo scenery.\n\nStop OrthoStreamXP and close?";
-            return await ShowDialogAsync(new MessageDialog(new MessageDialogModel("OrthoStreamXP", message, Severity.Warning, true))).ConfigureAwait(true);
+            return await ShowDialogAsync(new MessageDialog(new MessageDialogModel("OrthoStreamXP", message, Severity.Question, true))).ConfigureAwait(true);
         }
         finally
         {

@@ -35,6 +35,21 @@
         <Style Selector="Border#PreviewPinLayer.pinned">
             <Setter Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}" />
         </Style>
+        <Style Selector="TabControl.compact TabItem">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="6,5" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="TabControl.compact StackPanel#ProviderLabel">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style Selector="TabControl.compact ComboBox#ProviderChoice">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
     </UserControl.Styles>
 
     <UserControl.Resources>
@@ -253,15 +268,19 @@
                             <!-- Pictures and download -->
                             <Border Classes="Card RowCard">
                                 <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                        <TextBlock Text="Where the pictures come from" />
+                                    <StackPanel Name="ProviderLabel" VerticalAlignment="Center" Margin="0,0,24,0">
+                                        <TextBlock Name="ProviderHeading" Text="Where the pictures come from" TextWrapping="Wrap" />
                                         <TextBlock Classes="Caption" Margin="0,2,0,0" Text="Bing has the sharpest pictures in most places; Esri (ArcGIS) can be newer or clearer in some regions. The second one fills the gaps." />
                                     </StackPanel>
-                                    <ComboBox Grid.Column="1" Width="300" VerticalAlignment="Center" ItemsSource="{Binding Providers}" DisplayMemberBinding="{CompiledBinding Label, DataType=gui:Choice}"
+                                    <ComboBox Name="ProviderChoice" Grid.Column="1" MinWidth="300" VerticalAlignment="Center" ItemsSource="{Binding Providers}" DisplayMemberBinding="{CompiledBinding Label, DataType=gui:Choice}"
                                               SelectedItem="{Binding Provider, Mode=TwoWay}" AutomationProperties.Name="Where the pictures come from" />
                                 </Grid>
                             </Border>
@@ -544,12 +563,9 @@
                 </TabControl>
 
                 <!-- Where it is saved -->
-                <WrapPanel Margin="2,24,0,0">
-                    <TextBlock Classes="Caption" Text="Saved in " VerticalAlignment="Center" />
-                    <TextBlock Classes="Caption" Text="{Binding FilePath}" VerticalAlignment="Center" ToolTip.Tip="{Binding FilePath}" />
-                    <Button Content="Show the file" Classes="LinkButton" Command="{Binding OpenFile}" Margin="12,0,0,0" FontSize="12" VerticalAlignment="Center" />
-                    <Button Content="Run the setup again" Classes="LinkButton" Command="{Binding RunSetup}" Margin="16,0,0,0" FontSize="12" VerticalAlignment="Center" />
-                </WrapPanel>
+                <TextBlock Name="SavedFooter" Classes="Caption" Margin="2,24,0,0" ToolTip.Tip="{Binding FilePath}">
+                    <Run Text="Saved in " /><Run Text="{Binding FilePath, Mode=OneWay}" /><Run Text="   " /><InlineUIContainer BaselineAlignment="Center"><Button Content="Show the file" Classes="LinkButton" Command="{Binding OpenFile}" FontSize="12" /></InlineUIContainer><Run Text="    " /><InlineUIContainer BaselineAlignment="Center"><Button Content="Run the setup again" Classes="LinkButton" Command="{Binding RunSetup}" FontSize="12" /></InlineUIContainer>
+                </TextBlock>
             </StackPanel>
         </ScrollViewer>
 

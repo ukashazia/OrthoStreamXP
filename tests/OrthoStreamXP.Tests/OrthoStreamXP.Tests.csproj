@@ -23,9 +23,15 @@
   <ItemGroup>
     <ProjectReference Include="../../src/OrthoStreamXP.Core/OrthoStreamXP.Core.csproj" />
     <ProjectReference Include="..\..\src\OrthoStreamXP\OrthoStreamXP.csproj" />
+    <!-- sceneryobjects-build, which SceneryObjectsWorkerTests run: built first, placed in the output folder by the target below. -->
+    <ProjectReference Include="..\..\src\SceneryObjects.Worker\SceneryObjects.Worker.csproj" ReferenceOutputAssembly="false" Private="false" />
     <!-- The Build Scenery tests use OrthoGlobalXP's engine types directly (a plain Reference does not flow through the project). -->
     <Reference Include="OrthoGlobalXP.Core">
       <HintPath>..\..\lib\OrthoGlobalXP.Core\OrthoGlobalXP.Core.dll</HintPath>
+    </Reference>
+    <!-- The Scenery objects tests use the SceneryObjects engine's types (DownloadState) directly. -->
+    <Reference Include="SceneryObjects">
+      <HintPath>..\..\lib\SceneryObjects\SceneryObjects.dll</HintPath>
     </Reference>
   </ItemGroup>
 
@@ -59,6 +65,11 @@
     <Copy SourceFiles="@(_InstanceProbeFiles)"
           DestinationFiles="@(_InstanceProbeFiles->'$(TargetDir)probe/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PlaceSceneryObjectsWorker" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="..\..\src\SceneryObjects.Worker\SceneryObjects.Worker.csproj" Targets="Publish"
+             Properties="Configuration=$(Configuration);PublishDir=$(TargetDir)" />
   </Target>
 
 </Project>

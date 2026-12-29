@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using OrthoStreamXP.Gui;
+using OrthoStreamXP.Scenery;
 
 namespace OrthoStreamXP.Tests;
 
@@ -265,6 +266,69 @@ public sealed class SceneryViewTests(HeadlessSession fixture)
             Assert.Same(moved, second.Rows[^1]);
             Assert.Equal("Package 00", first.Rows[0].Name);
             Assert.Empty(layer.Children.OfType<Image>());
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Search_clear_button_and_inline_streamed_badge_layout_cleanly(bool dark) => fixture.Dispatch(async () =>
+    {
+        using var tree = new TempTree();
+        using var mount = new MountController(tree.PathOf("settings.ini"));
+        string longName = "OrthoGlobal_" + new string('W', 110) + "_XP";
+        tree.WriteText(PacksFile, $"""
+            SCENERY_PACK Custom Scenery/OrthoGlobal_Europe_XP/
+            SCENERY_PACK Custom Scenery/{longName}/
+            SCENERY_PACK Custom Scenery/Airport_One/
+            """);
+        var model = new SceneryViewModel(mount, () => tree.Root);
+        model.OnShown();
+        model.Rows.Clear();
+        model.Rows.Add(new SceneryPackRow(new SceneryPackEntry("Custom Scenery/OrthoGlobal_Europe_XP/", true), streamed: true, (_, _) => true));
+        model.Rows.Add(new SceneryPackRow(new SceneryPackEntry($"Custom Scenery/{longName}/", true), streamed: true, (_, _) => true));
+        model.Rows.Add(new SceneryPackRow(new SceneryPackEntry("Custom Scenery/Airport_One/", true), streamed: false, (_, _) => true));
+        model.Search = "";
+        var view = new SceneryView { DataContext = model };
+        var window = ControlRendering.Show(view, dark, 820, 560);
+        try
+        {
+            Flush(window);
+            var editor = view.FindControl<TextBox>("SearchBox")!;
+            var clear = view.FindControl<Button>("ClearSearchButton")!;
+            var list = view.FindControl<ItemsControl>("List")!;
+            Assert.False(clear.IsEffectivelyVisible);
+
+            Assert.True(editor.Focus());
+            window.KeyTextInput("Europe");
+            Flush(window);
+            Assert.True(clear.IsEffectivelyVisible);
+            await Until(() => model.Search == "Europe").ConfigureAwait(true);
+            Assert.Single(list.Items);
+
+            clear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Flush(window);
+            Assert.Equal("", editor.Text);
+            Assert.Equal("", model.Search);
+            Assert.False(clear.IsEffectivelyVisible);
+            Assert.Equal(3, list.ItemCount);
+
+            var shortRow = list.ContainerFromIndex(0)!;
+            var shortName = shortRow.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PackName");
+            var shortBadge = shortRow.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StreamedBadge");
+            Assert.True(shortBadge.IsEffectivelyVisible);
+            double gap = shortBadge.TranslatePoint(default, shortRow)!.Value.X
+                - (shortName.TranslatePoint(default, shortRow)!.Value.X + shortName.Bounds.Width);
+            Assert.InRange(gap, 4, 16);
+
+            var longRow = list.ContainerFromIndex(1)!;
+            var longNameBlock = longRow.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PackName");
+            var longBadge = longRow.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StreamedBadge");
+            Assert.True(longBadge.IsEffectivelyVisible);
+            double badgeRight = longBadge.TranslatePoint(new Point(longBadge.Bounds.Width, 0), longRow)!.Value.X;
+            Assert.True(badgeRight < longRow.Bounds.Width, $"Long badge right {badgeRight} exceeded row width {longRow.Bounds.Width}");
+            Assert.True(longNameBlock.Bounds.Width > 80);
         }
         finally { window.Close(); }
     });

@@ -166,6 +166,16 @@ public sealed class LogViewTests(HeadlessSession fixture)
         Assert.True(window.TryFindResource(brush, window.ActualThemeVariant, out object? value));
         Assert.Equal(((ISolidColorBrush)value!).Color, ((ISolidColorBrush)icon.Foreground!).Color);
         Assert.Equal(new Thickness(12, 1), row.Padding);
+        Assert.True(window.TryFindResource("MonoFont", window.ActualThemeVariant, out object? monoResource));
+        var mono = Assert.IsType<FontFamily>(monoResource);
+        Assert.Equal(12, row.FontSize);
+        Assert.Equal(mono, row.FontFamily);
+        var time = row.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "LineTime");
+        var text = row.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "LineText");
+        Assert.Equal(12, time.FontSize);
+        Assert.Equal(mono, time.FontFamily);
+        Assert.Equal(12, text.FontSize);
+        Assert.Equal(mono, text.FontFamily);
     }
 
     private static void AssertLastVisible(ListBox list, ReadOnlyObservableCollection<LogLine> lines)
